@@ -1,4 +1,4 @@
-import { App, Plugin, PluginSettingTab, Setting, WorkspaceLeaf } from "obsidian";
+import { App, getLanguage, Plugin, PluginSettingTab, Setting, WorkspaceLeaf } from "obsidian";
 
 type FocusMode = "center" | "center-and-zoom";
 
@@ -9,6 +9,45 @@ interface GraphSpotlightSettings {
 const DEFAULT_SETTINGS: GraphSpotlightSettings = {
 	focusMode: "center",
 };
+
+type PluginStrings = {
+	searchPlaceholder: string;
+	searchAriaLabel: string;
+	resultCount: (count: number) => string;
+	emptyResults: string;
+	focusModeName: string;
+	focusModeDescription: string;
+	center: string;
+	centerAndZoom: string;
+};
+
+const STRINGS: Record<"en" | "ja", PluginStrings> = {
+	en: {
+		searchPlaceholder: "Search nodes",
+		searchAriaLabel: "Search graph nodes",
+		resultCount: (count) => `${count} ${count === 1 ? "result" : "results"}`,
+		emptyResults: "No matching nodes",
+		focusModeName: "When clicking a search result",
+		focusModeDescription: "Choose how to center the selected node.",
+		center: "Center",
+		centerAndZoom: "Center and zoom in",
+	},
+	ja: {
+		searchPlaceholder: "ノードを検索",
+		searchAriaLabel: "グラフ内のノードを検索",
+		resultCount: (count) => `検索結果 ${count}件`,
+		emptyResults: "一致するノードはありません",
+		focusModeName: "検索結果をクリックしたとき",
+		focusModeDescription: "選択したノードを中央に表示する方法を選びます。",
+		center: "中央へ移動",
+		centerAndZoom: "中央へ移動して拡大",
+	},
+};
+
+function getStrings(): PluginStrings {
+	const language = (typeof getLanguage === "function" ? getLanguage() : navigator.language).toLowerCase();
+	return language.startsWith("ja") ? STRINGS.ja : STRINGS.en;
+}
 
 type GraphNode = {
 	id: string;
@@ -75,10 +114,11 @@ class GraphSearchSession {
 		private readonly leaf: WorkspaceLeaf,
 		private readonly getFocusMode: () => FocusMode,
 	) {
+		const strings = getStrings();
 		this.wrapper.className = "graph-spotlight";
 		this.input.type = "search";
-		this.input.placeholder = "ノードを検索";
-		this.input.setAttribute("aria-label", "グラフ内のノードを検索");
+		this.input.placeholder = strings.searchPlaceholder;
+		this.input.setAttribute("aria-label", strings.searchAriaLabel);
 		this.results.className = "graph-spotlight-results";
 		this.results.hidden = true;
 		this.resultToggle.className = "graph-spotlight-result-toggle";
@@ -112,7 +152,7 @@ class GraphSearchSession {
 		this.results.classList.toggle("is-collapsed", this.resultList.hidden);
 	};
 
-	private updateResults(nodes: GraphNode[], query: string): void {
+	private updateResults(nodes: GraphNode[], query: string, strings: PluginStrings): void {
 		this.resultList.replaceChildren();
 		if (!query) {
 			this.results.hidden = true;
@@ -123,14 +163,14 @@ class GraphSearchSession {
 			.map((node) => ({ node, name: node.getDisplayText() || node.id }))
 			.filter(({ name }) => normalize(name).includes(query));
 		this.results.hidden = false;
-		this.resultToggle.textContent = `検索結果 ${matches.length}件`;
+		this.resultToggle.textContent = strings.resultCount(matches.length);
 		this.resultList.hidden = false;
 		this.resultToggle.setAttribute("aria-expanded", "true");
 		this.results.classList.remove("is-collapsed");
 		if (matches.length === 0) {
 			const empty = document.createElement("div");
 			empty.className = "graph-spotlight-result-item is-empty";
-			empty.textContent = "一致するノードはありません";
+			empty.textContent = strings.emptyResults;
 			this.resultList.append(empty);
 		}
 		for (const { node, name } of matches) {
@@ -188,8 +228,11 @@ class GraphSearchSession {
 		const renderer = this.renderer;
 		if (!renderer) return;
 		this.clearPatches();
+		const strings = getStrings();
+		this.input.placeholder = strings.searchPlaceholder;
+		this.input.setAttribute("aria-label", strings.searchAriaLabel);
 		const query = this.input.value.normalize("NFC").trim().toLocaleLowerCase();
-		this.updateResults(renderer.nodes, query);
+		this.updateResults(renderer.nodes, query, strings);
 		if (!query) {
 			renderer.changed();
 			return;
@@ -310,15 +353,16 @@ class GraphSpotlightSettingTab extends PluginSettingTab {
 
 	display(): void {
 		const { containerEl } = this;
+		const strings = getStrings();
 		containerEl.empty();
 		containerEl.createEl("h2", { text: "Graph Spotlight" });
 		new Setting(containerEl)
-			.setName("検索結果をクリックしたとき")
-			.setDesc("選択したノードを中央に表示する方法を選びます。")
+			.setName(strings.focusModeName)
+			.setDesc(strings.focusModeDescription)
 			.addDropdown((dropdown) =>
 				dropdown
-					.addOption("center", "中央へ移動")
-					.addOption("center-and-zoom", "中央へ移動して拡大")
+					.addOption("center", strings.center)
+					.addOption("center-and-zoom", strings.centerAndZoom)
 					.setValue(this.plugin.settings.focusMode)
 					.onChange(async (value) => {
 						this.plugin.settings.focusMode = value as FocusMode;

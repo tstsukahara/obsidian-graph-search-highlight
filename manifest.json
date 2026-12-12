@@ -3,7 +3,7 @@
   "name": "Graph Spotlight",
   "version": "1.0.0",
   "minAppVersion": "1.5.0",
-  "description": "Highlight matching note nodes in the global graph view.",
+  "description": "Highlight matching nodes in the global graph. グローバルグラフで一致するノードを強調表示します。",
   "author": "",
   "isDesktopOnly": false
 }
