@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "minAppVersion": "1.15.1",
   "description": "Highlight matching nodes in the global graph view.",
-  "author": "Tsuyoshi Tsukahara",
+  "author": "tstsukahara",
   "authorUrl": "https://github.com/tstsukahara",
   "isDesktopOnly": false
 }
