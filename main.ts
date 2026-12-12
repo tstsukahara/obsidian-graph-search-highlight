@@ -1,4 +1,4 @@
-import { Plugin, WorkspaceLeaf, setIcon } from "obsidian";
+import { Plugin, WorkspaceLeaf } from "obsidian";
 
 type GraphNode = {
 	id: string;
@@ -46,8 +46,6 @@ type RenderPatch = {
 };
 
 class GraphSearchSession {
-	private readonly control = document.createElement("div");
-	private readonly toggle = document.createElement("div");
 	private readonly wrapper = document.createElement("div");
 	private readonly input = document.createElement("input");
 	private readonly results = document.createElement("div");
@@ -57,14 +55,6 @@ class GraphSearchSession {
 	private stopped = false;
 
 	constructor(private readonly leaf: WorkspaceLeaf) {
-		this.control.className = "graph-spotlight-control";
-		this.toggle.className = "clickable-icon graph-controls-button graph-spotlight-toggle";
-		this.toggle.setAttribute("role", "button");
-		this.toggle.setAttribute("tabindex", "0");
-		this.toggle.setAttribute("aria-label", "ノード検索を開く");
-		this.toggle.setAttribute("aria-expanded", "false");
-		setIcon(this.toggle, "search");
-		this.control.append(this.toggle);
 		this.wrapper.className = "graph-spotlight";
 		this.input.type = "search";
 		this.input.placeholder = "ノードを検索";
@@ -78,14 +68,7 @@ class GraphSearchSession {
 		this.resultList.setAttribute("role", "list");
 		this.results.append(this.resultToggle, this.resultList);
 		this.wrapper.append(this.input, this.results);
-		this.wrapper.hidden = true;
-		this.control.append(this.wrapper);
-		const controls = this.leaf.view.containerEl.querySelector(".graph-controls");
-		const animateButton = controls?.querySelector(".graph-controls-button.mod-animate");
-		if (animateButton) animateButton.after(this.control);
-		else controls?.prepend(this.control);
-		this.toggle.addEventListener("click", this.onToggle);
-		this.toggle.addEventListener("keydown", this.onToggleKeydown);
+		this.leaf.view.containerEl.append(this.wrapper);
 		this.input.addEventListener("input", this.onInput);
 		this.resultToggle.addEventListener("click", this.onToggleResults);
 	}
@@ -99,20 +82,6 @@ class GraphSearchSession {
 	}
 
 	private onInput = (): void => this.apply();
-
-	private onToggle = (): void => {
-		this.wrapper.hidden = !this.wrapper.hidden;
-		this.toggle.setAttribute("aria-expanded", String(!this.wrapper.hidden));
-		this.toggle.setAttribute("aria-label", this.wrapper.hidden ? "ノード検索を開く" : "ノード検索を閉じる");
-		if (!this.wrapper.hidden) this.input.focus();
-	};
-
-	private onToggleKeydown = (event: KeyboardEvent): void => {
-		if (event.key === "Enter" || event.key === " ") {
-			event.preventDefault();
-			this.onToggle();
-		}
-	};
 
 	private onToggleResults = (): void => {
 		this.resultList.hidden = !this.resultList.hidden;
@@ -222,14 +191,11 @@ class GraphSearchSession {
 	stop(): void {
 		if (this.stopped) return;
 		this.stopped = true;
-		this.toggle.removeEventListener("click", this.onToggle);
-		this.toggle.removeEventListener("keydown", this.onToggleKeydown);
 		this.input.removeEventListener("input", this.onInput);
 		this.resultToggle.removeEventListener("click", this.onToggleResults);
 		this.clearPatches();
 		this.renderer?.changed();
 		this.wrapper.remove();
-		this.control.remove();
 	}
 }
 
