@@ -62,7 +62,10 @@ type GraphNode = {
 
 type GlowGraphic = {
 	position: { set: (x: number, y: number) => void };
+	scale: { set: (x: number, y: number) => void };
+	alpha: number;
 	visible: boolean;
+	destroyed?: boolean;
 	zIndex: number;
 	beginFill: (color: number, alpha: number) => GlowGraphic;
 	drawCircle: (x: number, y: number, radius: number) => GlowGraphic;
@@ -109,6 +112,8 @@ class GraphSearchSession {
 	private readonly resultList = document.createElement("div");
 	private patches = new Map<GraphNode, RenderPatch>();
 	private focusedNode: GraphNode | null = null;
+	private pulseFrame: number | null = null;
+	private pulsingGlow: GlowGraphic | null = null;
 	private stopped = false;
 
 	constructor(
@@ -211,9 +216,58 @@ class GraphSearchSession {
 		} catch {
 			// Obsidian の内部グラフ API が変わった場合は、安全に何もしません。
 		}
+		this.pulseGlow(node, renderer);
+	}
+
+	private resetPulse(): void {
+		if (this.pulseFrame !== null) {
+			window.cancelAnimationFrame(this.pulseFrame);
+			this.pulseFrame = null;
+		}
+		if (this.pulsingGlow && !this.pulsingGlow.destroyed) {
+			this.pulsingGlow.scale.set(1, 1);
+			this.pulsingGlow.alpha = 1;
+		}
+		this.pulsingGlow = null;
+	}
+
+	private pulseGlow(node: GraphNode, renderer: GraphRenderer): void {
+		this.resetPulse();
+		const glow = this.patches.get(node)?.glow;
+		if (!glow || glow.destroyed) return;
+
+		this.pulsingGlow = glow;
+		let startedAt: number | null = null;
+		const duration = 800;
+		const animate = (timestamp: number): void => {
+			if (this.stopped || this.pulsingGlow !== glow || glow.destroyed || !glow.visible) {
+				this.resetPulse();
+				return;
+			}
+			try {
+				startedAt ??= timestamp;
+				const progress = Math.min((timestamp - startedAt) / duration, 1);
+				const pulse = Math.sin(progress * Math.PI);
+				const scale = 1 + 0.45 * pulse;
+				glow.scale.set(scale, scale);
+				glow.alpha = 1 - 0.4 * pulse;
+				renderer.changed();
+
+				if (progress < 1) {
+					this.pulseFrame = window.requestAnimationFrame(animate);
+				} else {
+					this.resetPulse();
+					renderer.changed();
+				}
+			} catch {
+				this.resetPulse();
+			}
+		};
+		this.pulseFrame = window.requestAnimationFrame(animate);
 	}
 
 	private clearPatches(): void {
+		this.resetPulse();
 		for (const [node, patch] of this.patches) {
 			if (node.render === patch.patched) delete (node as GraphNode & { render: GraphNode["render"] }).render;
 			if (patch.glow) {
