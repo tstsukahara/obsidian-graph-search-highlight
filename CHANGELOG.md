@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+### English
+
+- Add an animated README demo that shows how to search the graph and center a selected node.
+
+### 日本語
+
+- グラフでノードを検索し、選択したノードを中央に表示する操作のGIFをREADMEに追加。
+
 ## 1.0.1
 
 ### English
