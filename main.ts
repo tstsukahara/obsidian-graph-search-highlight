@@ -257,6 +257,7 @@ class GraphSearchSession {
 			}
 			const patched = function (this: GraphNode): void {
 				const forceLabel = session.focusedNode === this;
+				const originalTint = forceLabel ? this.circle.tint : undefined;
 				const originalGetHighlightNode = renderer.getHighlightNode;
 				const hadOwnHighlightMethod = Object.prototype.hasOwnProperty.call(renderer, "getHighlightNode");
 				try {
@@ -264,6 +265,7 @@ class GraphSearchSession {
 					original.call(this);
 				} finally {
 					if (forceLabel) {
+						if (originalTint !== undefined && !this.circle.destroyed) this.circle.tint = originalTint;
 						if (hadOwnHighlightMethod) renderer.getHighlightNode = originalGetHighlightNode;
 						else delete (renderer as Partial<GraphRenderer>).getHighlightNode;
 					}
