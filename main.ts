@@ -450,7 +450,6 @@ class GraphSpotlightSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		const strings = getStrings();
 		containerEl.empty();
-		containerEl.createEl("h2", { text: "Graph Spotlight" });
 		new Setting(containerEl)
 			.setName(strings.focusModeName)
 			.setDesc(strings.focusModeDescription)

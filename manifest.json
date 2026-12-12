@@ -2,8 +2,9 @@
   "id": "graph-spotlight",
   "name": "Graph Spotlight",
   "version": "1.0.0",
-  "minAppVersion": "1.5.0",
+  "minAppVersion": "1.15.1",
   "description": "Highlight matching nodes in the global graph view.",
-  "author": "",
+  "author": "Tsuyoshi Tsukahara",
+  "authorUrl": "https://github.com/tstsukahara",
   "isDesktopOnly": false
 }
