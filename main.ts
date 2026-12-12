@@ -55,6 +55,7 @@ type GraphNode = {
 	x: number;
 	y: number;
 	getSize: () => number;
+	text: { visible: boolean; alpha: number; x: number; y: number; scale: { x: number; y: number } };
 	circle: { tint: number; alpha: number; scale: { x: number; y: number }; visible: boolean; destroyed?: boolean; zIndex: number };
 	render: () => void;
 };
@@ -257,18 +258,14 @@ class GraphSearchSession {
 			}
 			const patched = function (this: GraphNode): void {
 				const forceLabel = session.focusedNode === this;
-				const originalTint = forceLabel ? this.circle.tint : undefined;
-				const originalGetHighlightNode = renderer.getHighlightNode;
-				const hadOwnHighlightMethod = Object.prototype.hasOwnProperty.call(renderer, "getHighlightNode");
-				try {
-					if (forceLabel) renderer.getHighlightNode = () => this;
-					original.call(this);
-				} finally {
-					if (forceLabel) {
-						if (originalTint !== undefined && !this.circle.destroyed) this.circle.tint = originalTint;
-						if (hadOwnHighlightMethod) renderer.getHighlightNode = originalGetHighlightNode;
-						else delete (renderer as Partial<GraphRenderer>).getHighlightNode;
-					}
+				original.call(this);
+				if (forceLabel && this.text) {
+					this.text.visible = true;
+					this.text.alpha = 1;
+					this.text.x = this.x;
+					this.text.y = this.y + (this.getSize() + 5) * renderer.nodeScale;
+					this.text.scale.x = renderer.nodeScale;
+					this.text.scale.y = renderer.nodeScale;
 				}
 				if (!this.circle || this.circle.destroyed || !this.circle.visible) return;
 				if (isMatch) {
