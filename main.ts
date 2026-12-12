@@ -37,7 +37,7 @@ const STRINGS: Record<"en" | "ja", PluginStrings> = {
 		focusSearchCommand: "Focus graph search",
 	},
 	ja: {
-		searchPlaceholder: "ノードを検索",
+		searchPlaceholder: "ノードを検索⋯",
 		searchAriaLabel: "グラフ内のノードを検索",
 		clearSearch: "検索をクリア",
 		resultCount: (count) => `検索結果 ${count}件`,
@@ -173,10 +173,9 @@ class GraphSearchSession {
 		this.input.type = "search";
 		this.input.placeholder = strings.searchPlaceholder;
 		this.input.setAttribute("aria-label", strings.searchAriaLabel);
-		this.clearButton.className = "graph-search-highlight-clear";
+		this.clearButton.className = "graph-search-highlight-clear search-input-clear-button";
 		this.clearButton.type = "button";
 		this.clearButton.setAttribute("aria-label", strings.clearSearch);
-		this.clearButton.textContent = "×";
 		this.clearButton.hidden = true;
 		this.inputWrapper.append(this.searchIcon, this.input, this.clearButton);
 		this.results.className = "graph-search-highlight-results";
