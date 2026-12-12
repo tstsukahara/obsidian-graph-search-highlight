@@ -33,8 +33,6 @@ type GlowGraphic = {
 
 type GraphContainer = {
 	children: Array<{ zIndex: number }>;
-	x: number;
-	y: number;
 	addChildAt: (child: GlowGraphic, index: number) => void;
 	removeChild: (child: GlowGraphic) => void;
 };
@@ -69,7 +67,6 @@ class GraphSearchSession {
 	private readonly resultToggle = document.createElement("button");
 	private readonly resultList = document.createElement("div");
 	private patches = new Map<GraphNode, RenderPatch>();
-	private focusAnimationFrame: number | null = null;
 	private stopped = false;
 
 	constructor(
@@ -157,63 +154,13 @@ class GraphSearchSession {
 		const targetScale = focusMode === "center-and-zoom" ? 10 : scale;
 		const targetPanX = width / 2 - x * targetScale;
 		const targetPanY = height / 2 - y * targetScale;
-		this.cancelFocusAnimation();
 		try {
-			if (focusMode === "center-and-zoom") {
-				const startPanX = renderer.hanger.x;
-				const startPanY = renderer.hanger.y;
-				if (![startPanX, startPanY].every(Number.isFinite)) return;
-				this.animateFocus(node, renderer, scale, targetScale, startPanX, startPanY, targetPanX, targetPanY);
-				return;
-			}
 			renderer.setScale(targetScale);
 			renderer.setPan(targetPanX, targetPanY);
 			renderer.changed();
 		} catch {
 			// Obsidian の内部グラフ API が変わった場合は、安全に何もしません。
 		}
-	}
-
-	private animateFocus(
-		node: GraphNode,
-		renderer: GraphRenderer,
-		startScale: number,
-		targetScale: number,
-		startPanX: number,
-		startPanY: number,
-		targetPanX: number,
-		targetPanY: number,
-	): void {
-		const duration = 350;
-		const startTime = performance.now();
-		const animate = (time: number): void => {
-			if (this.stopped || !this.wrapper.isConnected || this.renderer !== renderer || !renderer.nodes.includes(node)) {
-				this.focusAnimationFrame = null;
-				return;
-			}
-
-			const progress = Math.min(1, (time - startTime) / duration);
-			const easedProgress = 1 - Math.pow(1 - progress, 3);
-			const scale = startScale + (targetScale - startScale) * easedProgress;
-			const panX = startPanX + (targetPanX - startPanX) * easedProgress;
-			const panY = startPanY + (targetPanY - startPanY) * easedProgress;
-			try {
-				renderer.setScale(scale);
-				renderer.setPan(panX, panY);
-				renderer.changed();
-			} catch {
-				this.focusAnimationFrame = null;
-				return;
-			}
-
-			this.focusAnimationFrame = progress < 1 ? requestAnimationFrame(animate) : null;
-		};
-		this.focusAnimationFrame = requestAnimationFrame(animate);
-	}
-
-	private cancelFocusAnimation(): void {
-		if (this.focusAnimationFrame !== null) cancelAnimationFrame(this.focusAnimationFrame);
-		this.focusAnimationFrame = null;
 	}
 
 	private clearPatches(): void {
@@ -229,7 +176,6 @@ class GraphSearchSession {
 
 	private apply(): void {
 		if (this.stopped) return;
-		this.cancelFocusAnimation();
 		const renderer = this.renderer;
 		if (!renderer) return;
 		this.clearPatches();
@@ -288,7 +234,6 @@ class GraphSearchSession {
 	stop(): void {
 		if (this.stopped) return;
 		this.stopped = true;
-		this.cancelFocusAnimation();
 		this.input.removeEventListener("input", this.onInput);
 		this.resultToggle.removeEventListener("click", this.onToggleResults);
 		this.clearPatches();
