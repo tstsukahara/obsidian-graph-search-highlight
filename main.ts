@@ -2,13 +2,34 @@ import { Plugin, WorkspaceLeaf } from "obsidian";
 
 type GraphNode = {
 	id: string;
-	circle: { tint: number; alpha: number; scale: { x: number; y: number }; visible: boolean; destroyed?: boolean };
+	x: number;
+	y: number;
+	getSize: () => number;
+	circle: { tint: number; alpha: number; visible: boolean; destroyed?: boolean; zIndex: number };
 	render: () => void;
+};
+
+type GlowGraphic = {
+	position: { set: (x: number, y: number) => void };
+	visible: boolean;
+	zIndex: number;
+	beginFill: (color: number, alpha: number) => GlowGraphic;
+	drawCircle: (x: number, y: number, radius: number) => GlowGraphic;
+	endFill: () => GlowGraphic;
+	destroy: () => void;
+};
+
+type GraphContainer = {
+	children: Array<{ zIndex: number }>;
+	addChildAt: (child: GlowGraphic, index: number) => void;
+	removeChild: (child: GlowGraphic) => void;
 };
 
 type GraphRenderer = {
 	nodes: GraphNode[];
 	changed: () => void;
+	hanger: GraphContainer;
+	nodeScale: number;
 };
 
 type GraphLeafView = {
@@ -19,6 +40,7 @@ type GraphLeafView = {
 type RenderPatch = {
 	original: GraphNode["render"];
 	patched: GraphNode["render"];
+	glow?: GlowGraphic;
 };
 
 class GraphSearchSession {
@@ -50,6 +72,10 @@ class GraphSearchSession {
 	private clearPatches(): void {
 		for (const [node, patch] of this.patches) {
 			if (node.render === patch.patched) delete (node as GraphNode & { render: GraphNode["render"] }).render;
+			if (patch.glow) {
+				patch.glow.visible = false;
+				patch.glow.destroy();
+			}
 		}
 		this.patches.clear();
 	}
@@ -78,23 +104,36 @@ class GraphSearchSession {
 			return;
 		}
 		const accent = this.accentTint();
+		const Graphics = (globalThis as typeof globalThis & { PIXI?: { Graphics: new () => GlowGraphic } }).PIXI?.Graphics;
 		for (const node of renderer.nodes) {
 			const original = node.render;
 			const isMatch = node.id.endsWith(".md") && node.id.split("/").pop()!.slice(0, -3).normalize("NFC").toLocaleLowerCase().includes(query);
+			let glow: GlowGraphic | undefined;
+			if (isMatch && Graphics) {
+				glow = new Graphics();
+				glow.zIndex = node.circle.zIndex - 1;
+				const radius = node.getSize() * renderer.nodeScale * 0.5;
+				glow.beginFill(accent, 0.08).drawCircle(0, 0, radius + 9).endFill();
+				glow.beginFill(accent, 0.11).drawCircle(0, 0, radius + 5).endFill();
+				const nodeIndex = renderer.hanger.children.findIndex((child) => child === node.circle);
+				renderer.hanger.addChildAt(glow, Math.max(0, nodeIndex));
+			}
 			const patched = function (this: GraphNode): void {
 				original.call(this);
 				if (!this.circle || this.circle.destroyed || !this.circle.visible) return;
 				if (isMatch) {
 					this.circle.tint = accent;
 					this.circle.alpha = 1;
-					this.circle.scale.x *= 2;
-					this.circle.scale.y *= 2;
+					if (glow) {
+						glow.position.set(this.x, this.y);
+						glow.visible = true;
+					}
 				} else {
 					this.circle.alpha *= 0.14;
 				}
 			};
 			(node as GraphNode & { render: GraphNode["render"] }).render = patched;
-			this.patches.set(node, { original, patched });
+			this.patches.set(node, { original, patched, glow });
 		}
 		renderer.changed();
 	}
