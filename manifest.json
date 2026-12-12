@@ -1,0 +1,9 @@
+{
+  "id": "graph-spotlight",
+  "name": "Graph Spotlight",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Highlight matching note nodes in the global graph view.",
+  "author": "",
+  "isDesktopOnly": false
+}
