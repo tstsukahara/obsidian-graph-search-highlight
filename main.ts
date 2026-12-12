@@ -1,4 +1,14 @@
-import { Plugin, WorkspaceLeaf } from "obsidian";
+import { App, Plugin, PluginSettingTab, Setting, WorkspaceLeaf } from "obsidian";
+
+type FocusMode = "center" | "center-and-zoom";
+
+interface GraphSpotlightSettings {
+	focusMode: FocusMode;
+}
+
+const DEFAULT_SETTINGS: GraphSpotlightSettings = {
+	focusMode: "center",
+};
 
 type GraphNode = {
 	id: string;
@@ -32,6 +42,11 @@ type GraphRenderer = {
 	changed: () => void;
 	hanger: GraphContainer;
 	nodeScale: number;
+	scale: number;
+	width: number;
+	height: number;
+	setScale: (scale: number) => void;
+	setPan: (x: number, y: number) => void;
 };
 
 type GraphLeafView = {
@@ -54,7 +69,10 @@ class GraphSearchSession {
 	private patches = new Map<GraphNode, RenderPatch>();
 	private stopped = false;
 
-	constructor(private readonly leaf: WorkspaceLeaf) {
+	constructor(
+		private readonly leaf: WorkspaceLeaf,
+		private readonly getFocusMode: () => FocusMode,
+	) {
 		this.wrapper.className = "graph-spotlight";
 		this.input.type = "search";
 		this.input.placeholder = "ノードを検索";
@@ -97,8 +115,8 @@ class GraphSearchSession {
 		}
 		const normalize = (value: string): string => value.normalize("NFC").toLocaleLowerCase();
 		const matches = nodes
-			.map((node) => node.getDisplayText() || node.id)
-			.filter((name) => normalize(name).includes(query));
+			.map((node) => ({ node, name: node.getDisplayText() || node.id }))
+			.filter(({ name }) => normalize(name).includes(query));
 		this.results.hidden = false;
 		this.resultToggle.textContent = `検索結果 ${matches.length}件`;
 		this.resultList.hidden = false;
@@ -110,13 +128,35 @@ class GraphSearchSession {
 			empty.textContent = "一致するノードはありません";
 			this.resultList.append(empty);
 		}
-		for (const name of matches) {
-			const item = document.createElement("div");
+		for (const { node, name } of matches) {
+			const item = document.createElement("button");
 			item.className = "graph-spotlight-result-item";
+			item.type = "button";
 			item.setAttribute("role", "listitem");
 			item.textContent = name;
 			item.title = name;
+			item.addEventListener("click", () => this.focusNode(node));
 			this.resultList.append(item);
+		}
+	}
+
+	private focusNode(node: GraphNode): void {
+		if (this.stopped || !this.wrapper.isConnected) return;
+		const renderer = this.renderer;
+		if (!renderer || !renderer.nodes.includes(node)) return;
+
+		const { x, y } = node;
+		const { scale, width, height } = renderer;
+		if (![x, y, scale, width, height].every(Number.isFinite) || scale <= 0 || width <= 0 || height <= 0) return;
+		if (typeof renderer.setScale !== "function" || typeof renderer.setPan !== "function") return;
+
+		const targetScale = this.getFocusMode() === "center-and-zoom" ? Math.min(1, scale * 2) : scale;
+		try {
+			renderer.setScale(targetScale);
+			renderer.setPan(width / 2 - x * targetScale, height / 2 - y * targetScale);
+			renderer.changed();
+		} catch {
+			// Obsidian の内部グラフ API が変わった場合は、安全に何もしません。
 		}
 	}
 
@@ -201,10 +241,21 @@ class GraphSearchSession {
 
 export default class GraphSpotlightPlugin extends Plugin {
 	private sessions = new Map<WorkspaceLeaf, GraphSearchSession>();
+	settings: GraphSpotlightSettings = DEFAULT_SETTINGS;
 
-	onload(): void {
+	async onload(): Promise<void> {
+		const data = (await this.loadData()) as Partial<GraphSpotlightSettings> | null;
+		this.settings = { ...DEFAULT_SETTINGS, ...(data ?? {}) };
+		if (this.settings.focusMode !== "center" && this.settings.focusMode !== "center-and-zoom") {
+			this.settings.focusMode = DEFAULT_SETTINGS.focusMode;
+		}
+		this.addSettingTab(new GraphSpotlightSettingTab(this.app, this));
 		this.app.workspace.onLayoutReady(() => this.refresh());
 		this.registerEvent(this.app.workspace.on("layout-change", () => this.refresh()));
+	}
+
+	async saveSettings(): Promise<void> {
+		await this.saveData(this.settings);
 	}
 
 	private refresh(): void {
@@ -216,12 +267,39 @@ export default class GraphSpotlightPlugin extends Plugin {
 			}
 		}
 		for (const leaf of graphLeaves) {
-			if (!this.sessions.has(leaf)) this.sessions.set(leaf, new GraphSearchSession(leaf));
+			if (!this.sessions.has(leaf)) {
+				this.sessions.set(leaf, new GraphSearchSession(leaf, () => this.settings.focusMode));
+			}
 		}
 	}
 
 	onunload(): void {
 		for (const session of this.sessions.values()) session.stop();
 		this.sessions.clear();
+	}
+}
+
+class GraphSpotlightSettingTab extends PluginSettingTab {
+	constructor(app: App, private readonly plugin: GraphSpotlightPlugin) {
+		super(app, plugin);
+	}
+
+	display(): void {
+		const { containerEl } = this;
+		containerEl.empty();
+		containerEl.createEl("h2", { text: "Graph Spotlight" });
+		new Setting(containerEl)
+			.setName("検索結果をクリックしたとき")
+			.setDesc("選択したノードを中央に表示する方法を選びます。")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("center", "中央へ移動")
+					.addOption("center-and-zoom", "中央へ移動して拡大")
+					.setValue(this.plugin.settings.focusMode)
+					.onChange(async (value) => {
+						this.plugin.settings.focusMode = value as FocusMode;
+						await this.plugin.saveSettings();
+					}),
+			);
 	}
 }
