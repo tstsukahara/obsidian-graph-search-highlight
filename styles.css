@@ -1,4 +1,4 @@
-.graph-spotlight {
+.graph-search-highlight {
 	position: absolute;
 	top: 56px;
 	left: 12px;
@@ -6,12 +6,12 @@
 	width: min(260px, calc(100% - 24px));
 }
 
-.graph-spotlight input {
+.graph-search-highlight input {
 	width: 100%;
 	box-sizing: border-box;
 }
 
-.graph-spotlight-results {
+.graph-search-highlight-results {
 	margin-top: 0;
 	max-height: min(40vh, 320px);
 	overflow: hidden;
@@ -21,11 +21,11 @@
 	box-shadow: var(--shadow-s);
 }
 
-.graph-spotlight-results[hidden] {
+.graph-search-highlight-results[hidden] {
 	display: none;
 }
 
-.graph-spotlight-result-toggle {
+.graph-search-highlight-result-toggle {
 	display: flex;
 	width: 100%;
 	align-items: center;
@@ -41,29 +41,29 @@
 	border-bottom: 1px solid var(--background-modifier-border);
 }
 
-.graph-spotlight-result-toggle::after {
+.graph-search-highlight-result-toggle::after {
 	content: "▾";
 	color: var(--text-muted);
 }
 
-.graph-spotlight-result-toggle[aria-expanded="true"]::after {
+.graph-search-highlight-result-toggle[aria-expanded="true"]::after {
 	content: "▴";
 }
 
-.graph-spotlight-results.is-collapsed .graph-spotlight-result-toggle {
+.graph-search-highlight-results.is-collapsed .graph-search-highlight-result-toggle {
 	border-bottom: 0;
 }
 
-.graph-spotlight-result-list {
+.graph-search-highlight-result-list {
 	max-height: min(40vh, 285px);
 	overflow-y: auto;
 }
 
-.graph-spotlight-result-list[hidden] {
+.graph-search-highlight-result-list[hidden] {
 	display: none;
 }
 
-.graph-spotlight-result-item {
+.graph-search-highlight-result-item {
 	display: block;
 	width: 100%;
 	padding: 5px 10px;
@@ -79,7 +79,7 @@
 	font-family: inherit;
 }
 
-.graph-spotlight-result-item:hover,
-.graph-spotlight-result-item:focus-visible {
+.graph-search-highlight-result-item:hover,
+.graph-search-highlight-result-item:focus-visible {
 	background: var(--background-modifier-hover);
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1
+
+### English
+
+- Rename the plugin to Graph Search Highlight and assign a unique plugin ID.
+
+### 日本語
+
+- プラグイン名をGraph Search Highlightに変更し、一意のプラグインIDを設定。
+
 ## 1.0.0
 
 ### English

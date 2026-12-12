@@ -1,4 +1,4 @@
-# Graph Spotlight
+# Graph Search Highlight
 
 ## English
 
@@ -15,7 +15,7 @@ Search for nodes in Obsidian's global graph and highlight the matches.
 
 ### Usage
 
-1. Enable Graph Spotlight in **Settings → Community plugins**.
+1. Enable Graph Search Highlight in **Settings → Community plugins**.
 2. Open the global graph view.
 3. Enter a node name in the **Search nodes** field.
 4. Click a result, or focus it and press **Enter**, to center its node and pulse its halo once.
@@ -28,7 +28,7 @@ You can also use the keyboard to navigate results:
 
 ### Settings
 
-Open **Settings → Graph Spotlight** and choose what happens when you click a search result:
+Open **Settings → Graph Search Highlight** and choose what happens when you click a search result:
 
 - **Center**: Move the selected node to the center and keep the current scale.
 - **Center and zoom in**: Move the selected node to the center and set the scale to `max(current scale, 1)`.
@@ -49,7 +49,7 @@ Obsidianのグローバルグラフでノードを検索し、一致したノー
 
 ### 使い方
 
-1. **設定 → コミュニティプラグイン**でGraph Spotlightを有効にします。
+1. **設定 → コミュニティプラグイン**でGraph Search Highlightを有効にします。
 2. グローバルグラフを開きます。
 3. **ノードを検索**欄にノード名を入力します。
 4. 検索結果をクリックするか、フォーカスしてEnterを押すと、対応するノードが中央に移動し、光輪が一度脈動します。
@@ -62,7 +62,7 @@ Obsidianのグローバルグラフでノードを検索し、一致したノー
 
 ### 設定
 
-**設定 → Graph Spotlight**を開き、検索結果をクリックしたときの動作を選びます。
+**設定 → Graph Search Highlight**を開き、検索結果をクリックしたときの動作を選びます。
 
 - **中央へ移動**：現在の倍率を保ち、選択したノードを中央に移動します。
 - **中央へ移動して拡大**：選択したノードを中央に移動し、倍率を`max(現在のscale, 1)`にします。
