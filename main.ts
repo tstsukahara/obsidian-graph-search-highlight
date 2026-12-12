@@ -5,7 +5,7 @@ type GraphNode = {
 	x: number;
 	y: number;
 	getSize: () => number;
-	circle: { tint: number; alpha: number; visible: boolean; destroyed?: boolean; zIndex: number };
+	circle: { tint: number; alpha: number; scale: { x: number; y: number }; visible: boolean; destroyed?: boolean; zIndex: number };
 	render: () => void;
 };
 
@@ -123,8 +123,9 @@ class GraphSearchSession {
 				original.call(this);
 				if (!this.circle || this.circle.destroyed || !this.circle.visible) return;
 				if (isMatch) {
-					this.circle.tint = accent;
 					this.circle.alpha = 1;
+					this.circle.scale.x *= 2;
+					this.circle.scale.y *= 2;
 					if (glow) {
 						glow.position.set(this.x, this.y);
 						glow.visible = true;
