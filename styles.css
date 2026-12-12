@@ -10,3 +10,38 @@
 	width: 100%;
 	box-sizing: border-box;
 }
+
+.graph-spotlight-results {
+	margin-top: 6px;
+	max-height: min(40vh, 320px);
+	overflow: hidden;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	box-shadow: var(--shadow-s);
+}
+
+.graph-spotlight-results[hidden] {
+	display: none;
+}
+
+.graph-spotlight-result-count {
+	padding: 6px 10px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.graph-spotlight-result-list {
+	max-height: min(40vh, 285px);
+	overflow-y: auto;
+}
+
+.graph-spotlight-result-item {
+	padding: 5px 10px;
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}

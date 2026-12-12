@@ -48,15 +48,24 @@ type RenderPatch = {
 class GraphSearchSession {
 	private readonly wrapper = document.createElement("div");
 	private readonly input = document.createElement("input");
+	private readonly results = document.createElement("div");
+	private readonly resultCount = document.createElement("div");
+	private readonly resultList = document.createElement("div");
 	private patches = new Map<GraphNode, RenderPatch>();
 	private stopped = false;
 
 	constructor(private readonly leaf: WorkspaceLeaf) {
 		this.wrapper.className = "graph-spotlight";
 		this.input.type = "search";
-		this.input.placeholder = "ノートを検索";
-		this.input.setAttribute("aria-label", "グラフ内のノートを検索");
-		this.wrapper.append(this.input);
+		this.input.placeholder = "ノードを検索";
+		this.input.setAttribute("aria-label", "グラフ内のノードを検索");
+		this.results.className = "graph-spotlight-results";
+		this.results.hidden = true;
+		this.resultCount.className = "graph-spotlight-result-count";
+		this.resultList.className = "graph-spotlight-result-list";
+		this.resultList.setAttribute("role", "list");
+		this.results.append(this.resultCount, this.resultList);
+		this.wrapper.append(this.input, this.results);
 		this.leaf.view.containerEl.append(this.wrapper);
 		this.input.addEventListener("input", this.onInput);
 	}
@@ -70,6 +79,28 @@ class GraphSearchSession {
 	}
 
 	private onInput = (): void => this.apply();
+
+	private updateResults(nodes: GraphNode[], query: string): void {
+		this.resultList.replaceChildren();
+		if (!query) {
+			this.results.hidden = true;
+			return;
+		}
+		const normalize = (value: string): string => value.normalize("NFC").toLocaleLowerCase();
+		const matches = nodes
+			.map((node) => node.getDisplayText() || node.id)
+			.filter((name) => normalize(name).includes(query));
+		this.results.hidden = false;
+		this.resultCount.textContent = matches.length > 0 ? `検索結果 ${matches.length}件` : "一致するノードはありません";
+		for (const name of matches) {
+			const item = document.createElement("div");
+			item.className = "graph-spotlight-result-item";
+			item.setAttribute("role", "listitem");
+			item.textContent = name;
+			item.title = name;
+			this.resultList.append(item);
+		}
+	}
 
 	private clearPatches(): void {
 		for (const [node, patch] of this.patches) {
@@ -88,6 +119,7 @@ class GraphSearchSession {
 		if (!renderer) return;
 		this.clearPatches();
 		const query = this.input.value.normalize("NFC").trim().toLocaleLowerCase();
+		this.updateResults(renderer.nodes, query);
 		if (!query) {
 			renderer.changed();
 			return;
