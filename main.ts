@@ -136,7 +136,9 @@ class GraphSearchSession {
 		this.wrapper.append(this.input, this.results);
 		this.leaf.view.containerEl.append(this.wrapper);
 		this.input.addEventListener("input", this.onInput);
+		this.input.addEventListener("keydown", this.onInputKeydown);
 		this.resultToggle.addEventListener("click", this.onToggleResults);
+		this.resultList.addEventListener("keydown", this.onResultKeydown);
 	}
 
 	private get view(): GraphLeafView {
@@ -151,6 +153,37 @@ class GraphSearchSession {
 		this.focusedNode = null;
 		this.apply();
 	};
+
+	private onInputKeydown = (event: KeyboardEvent): void => {
+		if (event.key !== "ArrowDown" || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+		const firstResult = this.getResultButtons()[0];
+		if (!firstResult) return;
+
+		event.preventDefault();
+		if (this.resultList.hidden) this.onToggleResults();
+		firstResult.focus();
+	};
+
+	private onResultKeydown = (event: KeyboardEvent): void => {
+		if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+		const results = this.getResultButtons();
+		const index = results.indexOf(event.target as HTMLButtonElement);
+		if (index < 0 || results.length === 0) return;
+
+		event.preventDefault();
+		if (event.key === "ArrowUp" && index === 0) {
+			this.input.focus();
+			return;
+		}
+		const nextIndex = event.key === "ArrowDown"
+			? (index + 1) % results.length
+			: (index - 1 + results.length) % results.length;
+		results[nextIndex].focus();
+	};
+
+	private getResultButtons(): HTMLButtonElement[] {
+		return Array.from(this.resultList.querySelectorAll<HTMLButtonElement>(".graph-spotlight-result-item:not(.is-empty)"));
+	}
 
 	private onToggleResults = (): void => {
 		this.resultList.hidden = !this.resultList.hidden;
@@ -352,7 +385,9 @@ class GraphSearchSession {
 		if (this.stopped) return;
 		this.stopped = true;
 		this.input.removeEventListener("input", this.onInput);
+		this.input.removeEventListener("keydown", this.onInputKeydown);
 		this.resultToggle.removeEventListener("click", this.onToggleResults);
+		this.resultList.removeEventListener("keydown", this.onResultKeydown);
 		this.clearPatches();
 		this.renderer?.changed();
 		this.wrapper.remove();
