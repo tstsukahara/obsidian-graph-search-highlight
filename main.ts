@@ -45,8 +45,8 @@ type GraphRenderer = {
 	scale: number;
 	width: number;
 	height: number;
-	setScale: (scale: number) => void;
 	setPan: (x: number, y: number) => void;
+	zoomTo?: (scale: number, center?: { x: number; y: number }) => void;
 };
 
 type GraphLeafView = {
@@ -148,15 +148,21 @@ class GraphSearchSession {
 		const { x, y } = node;
 		const { scale, width, height } = renderer;
 		if (![x, y, scale, width, height].every(Number.isFinite) || scale <= 0 || width <= 0 || height <= 0) return;
-		if (typeof renderer.setScale !== "function" || typeof renderer.setPan !== "function") return;
+		if (typeof renderer.setPan !== "function") return;
 
 		const focusMode = this.getFocusMode();
 		const targetScale = focusMode === "center-and-zoom" ? Math.max(scale, 10) : scale;
-		const targetPanX = width / 2 - x * targetScale;
-		const targetPanY = height / 2 - y * targetScale;
+		const pixelRatio = window.devicePixelRatio || 1;
+		const centerX = (width / 2) * pixelRatio;
+		const centerY = (height / 2) * pixelRatio;
 		try {
-			renderer.setScale(targetScale);
-			renderer.setPan(targetPanX, targetPanY);
+			if (focusMode === "center-and-zoom") {
+				if (typeof renderer.zoomTo !== "function") return;
+				renderer.setPan(centerX - x * scale, centerY - y * scale);
+				renderer.zoomTo(targetScale, { x: centerX, y: centerY });
+			} else {
+				renderer.setPan(centerX - x * scale, centerY - y * scale);
+			}
 			renderer.changed();
 		} catch {
 			// Obsidian の内部グラフ API が変わった場合は、安全に何もしません。
