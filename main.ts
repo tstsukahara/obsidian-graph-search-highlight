@@ -150,7 +150,7 @@ class GraphSearchSession {
 		if (![x, y, scale, width, height].every(Number.isFinite) || scale <= 0 || width <= 0 || height <= 0) return;
 		if (typeof renderer.setScale !== "function" || typeof renderer.setPan !== "function") return;
 
-		const targetScale = this.getFocusMode() === "center-and-zoom" ? Math.min(1, scale * 2) : scale;
+		const targetScale = this.getFocusMode() === "center-and-zoom" ? 5 : scale;
 		try {
 			renderer.setScale(targetScale);
 			renderer.setPan(width / 2 - x * targetScale, height / 2 - y * targetScale);
@@ -290,7 +290,7 @@ class GraphSpotlightSettingTab extends PluginSettingTab {
 		containerEl.createEl("h2", { text: "Graph Spotlight" });
 		new Setting(containerEl)
 			.setName("検索結果をクリックしたとき")
-			.setDesc("選択したノードを中央に表示する方法を選びます。")
+			.setDesc("選択したノードを中央に表示する方法を選びます。拡大時の倍率は5です。")
 			.addDropdown((dropdown) =>
 				dropdown
 					.addOption("center", "中央へ移動")
