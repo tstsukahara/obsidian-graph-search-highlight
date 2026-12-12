@@ -19,6 +19,7 @@ type PluginStrings = {
 	focusModeDescription: string;
 	center: string;
 	centerAndZoom: string;
+	focusSearchCommand: string;
 };
 
 const STRINGS: Record<"en" | "ja", PluginStrings> = {
@@ -31,6 +32,7 @@ const STRINGS: Record<"en" | "ja", PluginStrings> = {
 		focusModeDescription: "Choose how to center the selected node.",
 		center: "Center",
 		centerAndZoom: "Center and zoom in",
+		focusSearchCommand: "Focus graph search",
 	},
 	ja: {
 		searchPlaceholder: "ノードを検索",
@@ -41,6 +43,7 @@ const STRINGS: Record<"en" | "ja", PluginStrings> = {
 		focusModeDescription: "選択したノードを中央に表示する方法を選びます。",
 		center: "中央へ移動",
 		centerAndZoom: "中央へ移動して拡大",
+		focusSearchCommand: "グラフ検索欄にフォーカス",
 	},
 };
 
@@ -210,6 +213,10 @@ class GraphSearchSession {
 		if (this.resultList.hidden) this.onToggleResults();
 		firstResult.focus();
 	};
+
+	focusSearch(): void {
+		if (!this.stopped && this.wrapper.isConnected) this.input.focus();
+	}
 
 	private onResultKeydown = (event: KeyboardEvent): void => {
 		if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -524,6 +531,18 @@ export default class GraphSpotlightPlugin extends Plugin {
 			this.settings.focusMode = DEFAULT_SETTINGS.focusMode;
 		}
 		this.addSettingTab(new GraphSpotlightSettingTab(this.app, this));
+		this.addCommand({
+			id: "focus-graph-search",
+			name: getStrings().focusSearchCommand,
+			checkCallback: (checking) => {
+				const activeLeaf = this.app.workspace.activeLeaf;
+				const session = activeLeaf ? this.sessions.get(activeLeaf) : undefined;
+				if (!session) return false;
+
+				if (!checking) session.focusSearch();
+				return true;
+			},
+		});
 		this.app.workspace.onLayoutReady(() => this.refresh());
 		this.registerEvent(this.app.workspace.on("layout-change", () => this.refresh()));
 	}
