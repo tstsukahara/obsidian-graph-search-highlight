@@ -4,6 +4,8 @@
 
 Search for nodes in Obsidian's global graph and highlight the matches.
 
+![Graph Search Highlight finds Mars nodes and centers the selected result](./images/graph-search-highlight-demo.gif)
+
 ### Features
 
 - Search all graph nodes, including notes and tags, by a case-insensitive partial match.
