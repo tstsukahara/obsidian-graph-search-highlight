@@ -151,7 +151,7 @@ class GraphSearchSession {
 		if (typeof renderer.setPan !== "function") return;
 
 		const focusMode = this.getFocusMode();
-		const targetScale = focusMode === "center-and-zoom" ? Math.max(scale, 10) : scale;
+		const targetScale = focusMode === "center-and-zoom" ? Math.max(scale, 1) : scale;
 		const pixelRatio = window.devicePixelRatio || 1;
 		const centerX = (width / 2) * pixelRatio;
 		const centerY = (height / 2) * pixelRatio;
