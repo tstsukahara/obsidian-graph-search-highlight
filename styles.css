@@ -25,16 +25,42 @@
 	display: none;
 }
 
-.graph-spotlight-result-count {
+.graph-spotlight-result-toggle {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	justify-content: space-between;
 	padding: 6px 10px;
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
+	text-align: left;
+	background: transparent;
+	border: 0;
+	cursor: pointer;
+	font-family: inherit;
 	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.graph-spotlight-result-toggle::after {
+	content: "▾";
+	color: var(--text-muted);
+}
+
+.graph-spotlight-result-toggle[aria-expanded="true"]::after {
+	content: "▴";
+}
+
+.graph-spotlight-results.is-collapsed .graph-spotlight-result-toggle {
+	border-bottom: 0;
 }
 
 .graph-spotlight-result-list {
 	max-height: min(40vh, 285px);
 	overflow-y: auto;
+}
+
+.graph-spotlight-result-list[hidden] {
+	display: none;
 }
 
 .graph-spotlight-result-item {

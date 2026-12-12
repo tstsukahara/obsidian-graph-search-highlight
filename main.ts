@@ -49,7 +49,7 @@ class GraphSearchSession {
 	private readonly wrapper = document.createElement("div");
 	private readonly input = document.createElement("input");
 	private readonly results = document.createElement("div");
-	private readonly resultCount = document.createElement("div");
+	private readonly resultToggle = document.createElement("button");
 	private readonly resultList = document.createElement("div");
 	private patches = new Map<GraphNode, RenderPatch>();
 	private stopped = false;
@@ -61,13 +61,16 @@ class GraphSearchSession {
 		this.input.setAttribute("aria-label", "グラフ内のノードを検索");
 		this.results.className = "graph-spotlight-results";
 		this.results.hidden = true;
-		this.resultCount.className = "graph-spotlight-result-count";
+		this.resultToggle.className = "graph-spotlight-result-toggle";
+		this.resultToggle.type = "button";
+		this.resultToggle.setAttribute("aria-expanded", "true");
 		this.resultList.className = "graph-spotlight-result-list";
 		this.resultList.setAttribute("role", "list");
-		this.results.append(this.resultCount, this.resultList);
+		this.results.append(this.resultToggle, this.resultList);
 		this.wrapper.append(this.input, this.results);
 		this.leaf.view.containerEl.append(this.wrapper);
 		this.input.addEventListener("input", this.onInput);
+		this.resultToggle.addEventListener("click", this.onToggleResults);
 	}
 
 	private get view(): GraphLeafView {
@@ -80,6 +83,12 @@ class GraphSearchSession {
 
 	private onInput = (): void => this.apply();
 
+	private onToggleResults = (): void => {
+		this.resultList.hidden = !this.resultList.hidden;
+		this.resultToggle.setAttribute("aria-expanded", String(!this.resultList.hidden));
+		this.results.classList.toggle("is-collapsed", this.resultList.hidden);
+	};
+
 	private updateResults(nodes: GraphNode[], query: string): void {
 		this.resultList.replaceChildren();
 		if (!query) {
@@ -91,7 +100,16 @@ class GraphSearchSession {
 			.map((node) => node.getDisplayText() || node.id)
 			.filter((name) => normalize(name).includes(query));
 		this.results.hidden = false;
-		this.resultCount.textContent = matches.length > 0 ? `検索結果 ${matches.length}件` : "一致するノードはありません";
+		this.resultToggle.textContent = `検索結果 ${matches.length}件`;
+		this.resultList.hidden = false;
+		this.resultToggle.setAttribute("aria-expanded", "true");
+		this.results.classList.remove("is-collapsed");
+		if (matches.length === 0) {
+			const empty = document.createElement("div");
+			empty.className = "graph-spotlight-result-item is-empty";
+			empty.textContent = "一致するノードはありません";
+			this.resultList.append(empty);
+		}
 		for (const name of matches) {
 			const item = document.createElement("div");
 			item.className = "graph-spotlight-result-item";
@@ -174,6 +192,7 @@ class GraphSearchSession {
 		if (this.stopped) return;
 		this.stopped = true;
 		this.input.removeEventListener("input", this.onInput);
+		this.resultToggle.removeEventListener("click", this.onToggleResults);
 		this.clearPatches();
 		this.renderer?.changed();
 		this.wrapper.remove();
