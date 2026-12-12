@@ -25,7 +25,7 @@ type PluginStrings = {
 
 const STRINGS: Record<"en" | "ja", PluginStrings> = {
 	en: {
-		searchPlaceholder: "Search nodes",
+		searchPlaceholder: "Search nodes…",
 		searchAriaLabel: "Search graph nodes",
 		clearSearch: "Clear search",
 		resultCount: (count) => `${count} ${count === 1 ? "result" : "results"}`,
