@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+### English
+
+- Add a command to focus the global graph search field, with shortcut assignment through Obsidian Hotkeys settings.
+
+### 日本語
+
+- グローバルグラフの検索欄にフォーカスするコマンドを追加。Obsidianのホットキー設定からショートカットを割り当てられます。
+
 ## 1.0.2
 
 ### English
