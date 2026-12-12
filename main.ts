@@ -49,6 +49,19 @@ function getStrings(): PluginStrings {
 	return language.startsWith("ja") ? STRINGS.ja : STRINGS.en;
 }
 
+function normalizeSearchText(value: string): string {
+	return value.normalize("NFC").toLocaleLowerCase();
+}
+
+type GraphCircle = {
+	tint: number;
+	alpha: number;
+	scale: { x: number; y: number };
+	visible: boolean;
+	destroyed?: boolean;
+	zIndex: number;
+};
+
 type GraphNode = {
 	id: string;
 	getDisplayText: () => string;
@@ -56,11 +69,13 @@ type GraphNode = {
 	y: number;
 	getSize: () => number;
 	text: { visible: boolean; alpha: number; x: number; y: number; scale: { x: number; y: number } };
-	circle: { tint: number; alpha: number; scale: { x: number; y: number }; visible: boolean; destroyed?: boolean; zIndex: number };
+	circle?: GraphCircle | null;
 	render: () => void;
 };
 
 type GlowGraphic = {
+	parent: GraphContainer | null;
+	eventMode: "none";
 	position: { set: (x: number, y: number) => void };
 	scale: { set: (x: number, y: number) => void };
 	alpha: number;
@@ -77,14 +92,13 @@ type GlowGraphic = {
 type GraphContainer = {
 	children: Array<{ zIndex: number }>;
 	addChildAt: (child: GlowGraphic, index: number) => void;
-	removeChild: (child: GlowGraphic) => void;
 };
 
 type GraphRenderer = {
 	nodes: GraphNode[];
 	changed: () => void;
-	getHighlightNode: () => GraphNode | null;
-	hanger: GraphContainer;
+	setData: (data: unknown) => void;
+	hanger: GraphContainer | null;
 	nodeScale: number;
 	scale: number;
 	width: number;
@@ -95,13 +109,23 @@ type GraphRenderer = {
 
 type GraphLeafView = {
 	renderer?: GraphRenderer;
-	containerEl: HTMLElement;
+};
+
+type SearchResult = {
+	node: GraphNode;
+	name: string;
+};
+
+type NodeGlow = {
+	graphic: GlowGraphic;
+	tint?: number;
+	radius?: number;
 };
 
 type RenderPatch = {
-	original: GraphNode["render"];
-	patched: GraphNode["render"];
-	glow?: GlowGraphic;
+	isMatch: boolean;
+	restore: () => void;
+	glow?: NodeGlow;
 };
 
 class GraphSearchSession {
@@ -110,16 +134,26 @@ class GraphSearchSession {
 	private readonly results = document.createElement("div");
 	private readonly resultToggle = document.createElement("button");
 	private readonly resultList = document.createElement("div");
-	private patches = new Map<GraphNode, RenderPatch>();
+	readonly view: WorkspaceLeaf["view"];
+	private readonly renderer: GraphRenderer | null;
+	private readonly restoreSetData?: () => void;
+	private readonly patches = new Map<GraphNode, RenderPatch>();
+	private query = "";
+	private matches: SearchResult[] = [];
 	private focusedNode: GraphNode | null = null;
+	private pendingPulse: GraphNode | null = null;
 	private pulseFrame: number | null = null;
 	private pulsingGlow: GlowGraphic | null = null;
 	private stopped = false;
 
 	constructor(
-		private readonly leaf: WorkspaceLeaf,
+		leaf: WorkspaceLeaf,
 		private readonly getFocusMode: () => FocusMode,
 	) {
+		this.view = leaf.view;
+		this.renderer = (this.view as unknown as GraphLeafView).renderer ?? null;
+		if (this.renderer) this.restoreSetData = this.watchGraphData(this.renderer);
+
 		const strings = getStrings();
 		this.wrapper.className = "graph-spotlight";
 		this.input.type = "search";
@@ -134,24 +168,36 @@ class GraphSearchSession {
 		this.resultList.setAttribute("role", "list");
 		this.results.append(this.resultToggle, this.resultList);
 		this.wrapper.append(this.input, this.results);
-		this.leaf.view.containerEl.append(this.wrapper);
+		this.view.containerEl.append(this.wrapper);
 		this.input.addEventListener("input", this.onInput);
 		this.input.addEventListener("keydown", this.onInputKeydown);
 		this.resultToggle.addEventListener("click", this.onToggleResults);
 		this.resultList.addEventListener("keydown", this.onResultKeydown);
 	}
 
-	private get view(): GraphLeafView {
-		return this.leaf.view as unknown as GraphLeafView;
-	}
+	private watchGraphData(renderer: GraphRenderer): (() => void) | undefined {
+		const original = renderer.setData;
+		if (typeof original !== "function") return;
 
-	private get renderer(): GraphRenderer | null {
-		return this.view.renderer ?? null;
+		const descriptor = Object.getOwnPropertyDescriptor(renderer, "setData");
+		const session = this;
+		const patched = function (this: GraphRenderer, data: unknown): void {
+			original.call(this, data);
+			if (session.query) session.apply();
+		};
+		renderer.setData = patched;
+		return () => {
+			if (renderer.setData !== patched) return;
+			if (descriptor) Object.defineProperty(renderer, "setData", descriptor);
+			else delete renderer.setData;
+		};
 	}
 
 	private onInput = (): void => {
-		this.focusedNode = null;
-		this.apply();
+		this.focusedNode = this.pendingPulse = null;
+		this.resetPulse();
+		this.query = normalizeSearchText(this.input.value.trim());
+		this.apply(true);
 	};
 
 	private onInputKeydown = (event: KeyboardEvent): void => {
@@ -193,32 +239,44 @@ class GraphSearchSession {
 	}
 
 	private onToggleResults = (): void => {
-		this.resultList.hidden = !this.resultList.hidden;
-		this.resultToggle.setAttribute("aria-expanded", String(!this.resultList.hidden));
-		this.results.classList.toggle("is-collapsed", this.resultList.hidden);
+		this.setResultsCollapsed(!this.resultList.hidden);
 	};
 
-	private updateResults(nodes: GraphNode[], query: string, strings: PluginStrings): void {
-		this.resultList.replaceChildren();
-		if (!query) {
+	private setResultsCollapsed(collapsed: boolean): void {
+		this.resultList.hidden = collapsed;
+		this.resultToggle.setAttribute("aria-expanded", String(!collapsed));
+		this.results.classList.toggle("is-collapsed", collapsed);
+	}
+
+	private updateResults(matches: SearchResult[], reopen: boolean): void {
+		if (!this.query) {
+			this.matches = [];
+			this.resultList.replaceChildren();
 			this.results.hidden = true;
 			return;
 		}
-		const normalize = (value: string): string => value.normalize("NFC").toLocaleLowerCase();
-		const matches = nodes
-			.map((node) => ({ node, name: node.getDisplayText() || node.id }))
-			.filter(({ name }) => normalize(name).includes(query));
+		if (reopen) this.setResultsCollapsed(false);
+
+		if (!this.results.hidden && matches.length === this.matches.length &&
+			matches.every(({ node, name }, index) => node === this.matches[index].node && name === this.matches[index].name)) return;
+
+		const focusedIndex = this.getResultButtons().indexOf(
+			this.resultList.ownerDocument.activeElement as HTMLButtonElement,
+		);
+		const focusedResult = this.matches[focusedIndex]?.node;
+		this.matches = matches;
 		this.results.hidden = false;
+		const strings = getStrings();
 		this.resultToggle.textContent = strings.resultCount(matches.length);
-		this.resultList.hidden = false;
-		this.resultToggle.setAttribute("aria-expanded", "true");
-		this.results.classList.remove("is-collapsed");
+		this.resultList.replaceChildren();
+
 		if (matches.length === 0) {
 			const empty = document.createElement("div");
 			empty.className = "graph-spotlight-result-item is-empty";
 			empty.textContent = strings.emptyResults;
 			this.resultList.append(empty);
 		}
+		let focusTarget: HTMLElement = this.input;
 		for (const { node, name } of matches) {
 			const item = document.createElement("button");
 			item.className = "graph-spotlight-result-item";
@@ -228,7 +286,9 @@ class GraphSearchSession {
 			item.title = name;
 			item.addEventListener("click", () => this.focusNode(node));
 			this.resultList.append(item);
+			if (node === focusedResult) focusTarget = item;
 		}
+		if (focusedResult) focusTarget.focus();
 	}
 
 	private focusNode(node: GraphNode): void {
@@ -246,7 +306,8 @@ class GraphSearchSession {
 		const pixelRatio = window.devicePixelRatio || 1;
 		const centerX = (width / 2) * pixelRatio;
 		const centerY = (height / 2) * pixelRatio;
-		this.focusedNode = node;
+		this.resetPulse();
+		this.focusedNode = this.pendingPulse = node;
 		try {
 			renderer.setPan(centerX - x * scale, centerY - y * scale);
 			if (focusMode === "center-and-zoom" && typeof renderer.zoomTo === "function") {
@@ -256,7 +317,6 @@ class GraphSearchSession {
 		} catch {
 			// Obsidian の内部グラフ API が変わった場合は、安全に何もしません。
 		}
-		this.pulseGlow(node, renderer);
 	}
 
 	private resetPulse(): void {
@@ -271,11 +331,7 @@ class GraphSearchSession {
 		this.pulsingGlow = null;
 	}
 
-	private pulseGlow(node: GraphNode, renderer: GraphRenderer): void {
-		this.resetPulse();
-		const glow = this.patches.get(node)?.glow;
-		if (!glow || glow.destroyed) return;
-
+	private pulseGlow(glow: GlowGraphic, renderer: GraphRenderer): void {
 		this.pulsingGlow = glow;
 		let startedAt: number | null = null;
 		const duration = 800;
@@ -306,85 +362,134 @@ class GraphSearchSession {
 		this.pulseFrame = window.requestAnimationFrame(animate);
 	}
 
-	private clearPatches(): void {
-		this.resetPulse();
-		for (const [node, patch] of this.patches) {
-			if (node.render === patch.patched) delete (node as GraphNode & { render: GraphNode["render"] }).render;
-			if (patch.glow) {
-				patch.glow.visible = false;
-				patch.glow.destroy();
-			}
-		}
-		this.patches.clear();
+	private removeGlow(patch: RenderPatch): void {
+		const graphic = patch.glow?.graphic;
+		if (!graphic) return;
+
+		if (this.pulsingGlow === graphic) this.resetPulse();
+		if (!graphic.destroyed) graphic.destroy();
+		patch.glow = undefined;
 	}
 
-	private apply(): void {
-		if (this.stopped) return;
-		const renderer = this.renderer;
-		if (!renderer) return;
-		this.clearPatches();
-		const strings = getStrings();
-		this.input.placeholder = strings.searchPlaceholder;
-		this.input.setAttribute("aria-label", strings.searchAriaLabel);
-		const query = this.input.value.normalize("NFC").trim().toLocaleLowerCase();
-		this.updateResults(renderer.nodes, query, strings);
-		if (!query) {
-			renderer.changed();
+	private removePatch(node: GraphNode, patch: RenderPatch): void {
+		if (this.focusedNode === node) this.focusedNode = null;
+		if (this.pendingPulse === node) this.pendingPulse = null;
+		patch.restore();
+		this.removeGlow(patch);
+		this.patches.delete(node);
+	}
+
+	private patchNode(node: GraphNode, renderer: GraphRenderer, isMatch: boolean): void {
+		const original = node.render;
+		const descriptor = Object.getOwnPropertyDescriptor(node, "render");
+		const session = this;
+		let active = true;
+		const patched = function (this: GraphNode): void {
+			original.call(this);
+			if (active) session.renderNode(this, renderer, patch);
+		};
+		const patch: RenderPatch = {
+			isMatch,
+			restore: () => {
+				active = false;
+				if (node.render !== patched) return;
+				if (descriptor) Object.defineProperty(node, "render", descriptor);
+				else delete node.render;
+			},
+		};
+		node.render = patched;
+		this.patches.set(node, patch);
+	}
+
+	private renderNode(node: GraphNode, renderer: GraphRenderer, patch: RenderPatch): void {
+		if (this.focusedNode === node && node.text) {
+			node.text.visible = true;
+			node.text.alpha = 1;
+			node.text.x = node.x;
+			node.text.y = node.y + (node.getSize() + 5) * renderer.nodeScale;
+			node.text.scale.x = node.text.scale.y = renderer.nodeScale;
+		}
+
+		const { circle } = node;
+		const { hanger } = renderer;
+		if (!circle || circle.destroyed || !circle.visible || !hanger) {
+			const graphic = patch.glow?.graphic;
+			if (graphic && !graphic.destroyed) graphic.visible = false;
 			return;
 		}
-		const Graphics = (globalThis as typeof globalThis & { PIXI?: { Graphics: new () => GlowGraphic } }).PIXI?.Graphics;
-		const normalize = (value: string): string => value.normalize("NFC").toLocaleLowerCase();
-		const session = this;
-		for (const node of renderer.nodes) {
-			const original = node.render;
-			const isMatch = normalize(node.getDisplayText() || node.id).includes(query);
-			let glow: GlowGraphic | undefined;
-			let glowTint = node.circle.tint;
-			if (isMatch && Graphics) {
-				glow = new Graphics();
-				glow.zIndex = node.circle.zIndex - 1;
-				const radius = node.getSize() * renderer.nodeScale * 2;
-				glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 18).endFill();
-				glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 11).endFill();
-				glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 5).endFill();
-				const nodeIndex = renderer.hanger.children.findIndex((child) => child === node.circle);
-				renderer.hanger.addChildAt(glow, Math.max(0, nodeIndex));
-			}
-			const patched = function (this: GraphNode): void {
-				const forceLabel = session.focusedNode === this;
-				original.call(this);
-				if (forceLabel && this.text) {
-					this.text.visible = true;
-					this.text.alpha = 1;
-					this.text.x = this.x;
-					this.text.y = this.y + (this.getSize() + 5) * renderer.nodeScale;
-					this.text.scale.x = renderer.nodeScale;
-					this.text.scale.y = renderer.nodeScale;
-				}
-				if (!this.circle || this.circle.destroyed || !this.circle.visible) return;
-				if (isMatch) {
-					this.circle.alpha = 1;
-					this.circle.scale.x *= 2;
-					this.circle.scale.y *= 2;
-					if (glow) {
-						if (glowTint !== this.circle.tint) {
-							glowTint = this.circle.tint;
-							const radius = this.getSize() * renderer.nodeScale * 2;
-							glow.clear();
-							glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 18).endFill();
-							glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 11).endFill();
-							glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 5).endFill();
-						}
-						glow.position.set(this.x, this.y);
-						glow.visible = true;
-					}
-				} else {
-					this.circle.alpha *= 0.14;
-				}
-			};
-			(node as GraphNode & { render: GraphNode["render"] }).render = patched;
-			this.patches.set(node, { original, patched, glow });
+		if (!patch.isMatch) {
+			circle.alpha *= 0.14;
+			return;
 		}
+
+		circle.alpha = 1;
+		circle.scale.x *= 2;
+		circle.scale.y *= 2;
+		const glow = this.renderGlow(node, circle, hanger, patch, node.getSize() * renderer.nodeScale * 2);
+		if (glow && this.pendingPulse === node) {
+			this.pendingPulse = null;
+			this.pulseGlow(glow, renderer);
+		}
+	}
+
+	private renderGlow(
+		node: GraphNode, circle: GraphCircle, hanger: GraphContainer, patch: RenderPatch, radius: number,
+	): GlowGraphic | undefined {
+		let glow = patch.glow;
+		if (!glow || glow.graphic.destroyed || glow.graphic.parent !== hanger) {
+			this.removeGlow(patch);
+			const Graphics = (globalThis as typeof globalThis & { PIXI?: { Graphics: new () => GlowGraphic } }).PIXI?.Graphics;
+			if (!Graphics) return;
+
+			const graphic = new Graphics();
+			graphic.eventMode = "none";
+			graphic.zIndex = circle.zIndex - 1;
+			const nodeIndex = hanger.children.findIndex((child) => child === circle);
+			hanger.addChildAt(graphic, Math.max(0, nodeIndex));
+			glow = { graphic };
+			patch.glow = glow;
+		}
+
+		const { graphic } = glow;
+		const { tint } = circle;
+		if (glow.tint !== tint || glow.radius !== radius) {
+			glow.tint = tint;
+			glow.radius = radius;
+			graphic.clear();
+			graphic.beginFill(tint, 0.18).drawCircle(0, 0, radius + 18).endFill();
+			graphic.beginFill(tint, 0.32).drawCircle(0, 0, radius + 11).endFill();
+			graphic.beginFill(tint, 0.48).drawCircle(0, 0, radius + 5).endFill();
+		}
+		graphic.position.set(node.x, node.y);
+		graphic.visible = true;
+		return graphic;
+	}
+
+	private apply(reopen = false): void {
+		const { renderer, query } = this;
+		if (this.stopped || !renderer) return;
+
+		const activeNodes = new Set<GraphNode>(query ? renderer.nodes : []);
+		for (const [node, patch] of this.patches) {
+			if (!activeNodes.has(node)) this.removePatch(node, patch);
+		}
+
+		const matches: SearchResult[] = [];
+		for (const node of activeNodes) {
+			const name = node.getDisplayText() || node.id;
+			const isMatch = normalizeSearchText(name).includes(query);
+			if (isMatch) matches.push({ node, name });
+
+			const patch = this.patches.get(node);
+			if (!patch) {
+				this.patchNode(node, renderer, isMatch);
+			} else if (patch.isMatch !== isMatch) {
+				patch.isMatch = isMatch;
+				if (!isMatch) this.removeGlow(patch);
+			}
+		}
+
+		this.updateResults(matches, reopen);
 		renderer.changed();
 	}
 
@@ -395,7 +500,8 @@ class GraphSearchSession {
 		this.input.removeEventListener("keydown", this.onInputKeydown);
 		this.resultToggle.removeEventListener("click", this.onToggleResults);
 		this.resultList.removeEventListener("keydown", this.onResultKeydown);
-		this.clearPatches();
+		this.restoreSetData?.();
+		for (const [node, patch] of this.patches) this.removePatch(node, patch);
 		this.renderer?.changed();
 		this.wrapper.remove();
 	}
@@ -423,7 +529,7 @@ export default class GraphSpotlightPlugin extends Plugin {
 	private refresh(): void {
 		const graphLeaves = new Set(this.app.workspace.getLeavesOfType("graph"));
 		for (const [leaf, session] of this.sessions) {
-			if (!graphLeaves.has(leaf) || !leaf.view.containerEl.isConnected) {
+			if (!graphLeaves.has(leaf) || leaf.view !== session.view || !leaf.view.containerEl.isConnected) {
 				session.stop();
 				this.sessions.delete(leaf);
 			}
