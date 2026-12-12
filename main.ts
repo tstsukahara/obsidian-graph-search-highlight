@@ -2,7 +2,7 @@ import { Plugin, WorkspaceLeaf } from "obsidian";
 
 type GraphNode = {
 	id: string;
-	circle: { tint: number; alpha: number; visible: boolean; destroyed?: boolean };
+	circle: { tint: number; alpha: number; scale: { x: number; y: number }; visible: boolean; destroyed?: boolean };
 	render: () => void;
 };
 
@@ -87,6 +87,8 @@ class GraphSearchSession {
 				if (isMatch) {
 					this.circle.tint = accent;
 					this.circle.alpha = 1;
+					this.circle.scale.x *= 2;
+					this.circle.scale.y *= 2;
 				} else {
 					this.circle.alpha *= 0.14;
 				}
