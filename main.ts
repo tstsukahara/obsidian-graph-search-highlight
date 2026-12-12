@@ -1,4 +1,4 @@
-import { App, getLanguage, Plugin, PluginSettingTab, Setting, WorkspaceLeaf } from "obsidian";
+import { App, getLanguage, Plugin, PluginSettingTab, setIcon, Setting, WorkspaceLeaf } from "obsidian";
 
 type FocusMode = "center" | "center-and-zoom";
 
@@ -138,6 +138,7 @@ type RenderPatch = {
 class GraphSearchSession {
 	private readonly wrapper = document.createElement("div");
 	private readonly inputWrapper = document.createElement("div");
+	private readonly searchIcon = document.createElement("span");
 	private readonly input = document.createElement("input");
 	private readonly clearButton = document.createElement("button");
 	private readonly results = document.createElement("div");
@@ -166,6 +167,9 @@ class GraphSearchSession {
 		const strings = getStrings();
 		this.wrapper.className = "graph-search-highlight";
 		this.inputWrapper.className = "graph-search-highlight-input-wrapper";
+		this.searchIcon.className = "graph-search-highlight-search-icon";
+		this.searchIcon.setAttribute("aria-hidden", "true");
+		setIcon(this.searchIcon, "search");
 		this.input.type = "search";
 		this.input.placeholder = strings.searchPlaceholder;
 		this.input.setAttribute("aria-label", strings.searchAriaLabel);
@@ -174,7 +178,7 @@ class GraphSearchSession {
 		this.clearButton.setAttribute("aria-label", strings.clearSearch);
 		this.clearButton.textContent = "×";
 		this.clearButton.hidden = true;
-		this.inputWrapper.append(this.input, this.clearButton);
+		this.inputWrapper.append(this.searchIcon, this.input, this.clearButton);
 		this.results.className = "graph-search-highlight-results";
 		this.results.hidden = true;
 		this.resultToggle.className = "graph-search-highlight-result-toggle";

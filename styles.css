@@ -8,8 +8,12 @@
 
 .graph-search-highlight input {
 	width: 100%;
+	height: 26px;
 	box-sizing: border-box;
-	padding-right: 32px;
+	padding: 0 30px 0 28px;
+	background-color: var(--background-modifier-form-field);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 999px;
 }
 
 .graph-search-highlight input::-webkit-search-cancel-button {
@@ -20,22 +24,40 @@
 	position: relative;
 }
 
+.graph-search-highlight-search-icon {
+	position: absolute;
+	top: 50%;
+	left: 8px;
+	display: grid;
+	width: 14px;
+	height: 14px;
+	transform: translateY(-50%);
+	color: var(--text-muted);
+	pointer-events: none;
+}
+
+.graph-search-highlight-search-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
 .graph-search-highlight-clear {
 	position: absolute;
 	top: 50%;
 	right: 4px;
 	display: grid;
-	width: 24px;
-	height: 24px;
+	width: 18px;
+	height: 18px;
 	padding: 0;
 	place-items: center;
 	transform: translateY(-50%);
 	color: var(--text-muted);
-	font-size: 20px;
+	font-size: 14px;
+	font-weight: 600;
 	line-height: 1;
-	background: transparent;
+	background: var(--background-modifier-hover);
 	border: 0;
-	border-radius: var(--radius-s);
+	border-radius: 50%;
 	cursor: pointer;
 }
 
