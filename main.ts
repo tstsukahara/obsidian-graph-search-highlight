@@ -120,6 +120,7 @@ type NodeGlow = {
 	graphic: GlowGraphic;
 	tint?: number;
 	radius?: number;
+	width?: number;
 };
 
 type RenderPatch = {
@@ -425,7 +426,7 @@ class GraphSearchSession {
 		circle.alpha = 1;
 		circle.scale.x *= 2;
 		circle.scale.y *= 2;
-		const glow = this.renderGlow(node, circle, hanger, patch, node.getSize() * renderer.nodeScale * 2);
+		const glow = this.renderGlow(node, circle, hanger, renderer, patch);
 		if (glow && this.pendingPulse === node) {
 			this.pendingPulse = null;
 			this.pulseGlow(glow, renderer);
@@ -433,7 +434,7 @@ class GraphSearchSession {
 	}
 
 	private renderGlow(
-		node: GraphNode, circle: GraphCircle, hanger: GraphContainer, patch: RenderPatch, radius: number,
+		node: GraphNode, circle: GraphCircle, hanger: GraphContainer, renderer: GraphRenderer, patch: RenderPatch,
 	): GlowGraphic | undefined {
 		let glow = patch.glow;
 		if (!glow || glow.graphic.destroyed || glow.graphic.parent !== hanger) {
@@ -452,13 +453,18 @@ class GraphSearchSession {
 
 		const { graphic } = glow;
 		const { tint } = circle;
-		if (glow.tint !== tint || glow.radius !== radius) {
+		const radius = node.getSize() * renderer.nodeScale * 2;
+		// The graph transform also scales the halo. Keep at least 5 CSS pixels beyond the node.
+		const minWidth = 5 * (window.devicePixelRatio || 1) / renderer.scale;
+		const width = Math.max(radius * 0.75, minWidth);
+		if (glow.tint !== tint || glow.radius !== radius || glow.width !== width) {
 			glow.tint = tint;
 			glow.radius = radius;
+			glow.width = width;
 			graphic.clear();
-			graphic.beginFill(tint, 0.18).drawCircle(0, 0, radius + 18).endFill();
-			graphic.beginFill(tint, 0.32).drawCircle(0, 0, radius + 11).endFill();
-			graphic.beginFill(tint, 0.48).drawCircle(0, 0, radius + 5).endFill();
+			graphic.beginFill(tint, 0.18).drawCircle(0, 0, radius + width).endFill();
+			graphic.beginFill(tint, 0.32).drawCircle(0, 0, radius + width * (11 / 18)).endFill();
+			graphic.beginFill(tint, 0.48).drawCircle(0, 0, radius + width * (5 / 18)).endFill();
 		}
 		graphic.position.set(node.x, node.y);
 		graphic.visible = true;
