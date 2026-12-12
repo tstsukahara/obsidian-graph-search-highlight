@@ -1,4 +1,4 @@
-import { App, getLanguage, Plugin, PluginSettingTab, Setting, WorkspaceLeaf } from "obsidian";
+import { App, getLanguage, Plugin, PluginSettingTab, setIcon, Setting, WorkspaceLeaf } from "obsidian";
 
 type FocusMode = "center" | "center-and-zoom";
 
@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS: GraphSpotlightSettings = {
 type PluginStrings = {
 	searchPlaceholder: string;
 	searchAriaLabel: string;
+	clearSearch: string;
 	resultCount: (count: number) => string;
 	emptyResults: string;
 	focusModeName: string;
@@ -24,8 +25,9 @@ type PluginStrings = {
 
 const STRINGS: Record<"en" | "ja", PluginStrings> = {
 	en: {
-		searchPlaceholder: "Search nodes",
+		searchPlaceholder: "Search nodes…",
 		searchAriaLabel: "Search graph nodes",
+		clearSearch: "Clear search",
 		resultCount: (count) => `${count} ${count === 1 ? "result" : "results"}`,
 		emptyResults: "No matching nodes",
 		focusModeName: "When clicking a search result",
@@ -35,8 +37,9 @@ const STRINGS: Record<"en" | "ja", PluginStrings> = {
 		focusSearchCommand: "Focus graph search",
 	},
 	ja: {
-		searchPlaceholder: "ノードを検索",
+		searchPlaceholder: "ノードを検索⋯",
 		searchAriaLabel: "グラフ内のノードを検索",
+		clearSearch: "検索をクリア",
 		resultCount: (count) => `検索結果 ${count}件`,
 		emptyResults: "一致するノードはありません",
 		focusModeName: "検索結果をクリックしたとき",
@@ -134,7 +137,10 @@ type RenderPatch = {
 
 class GraphSearchSession {
 	private readonly wrapper = document.createElement("div");
+	private readonly inputWrapper = document.createElement("div");
+	private readonly searchIcon = document.createElement("span");
 	private readonly input = document.createElement("input");
+	private readonly clearButton = document.createElement("button");
 	private readonly results = document.createElement("div");
 	private readonly resultToggle = document.createElement("button");
 	private readonly resultList = document.createElement("div");
@@ -160,9 +166,18 @@ class GraphSearchSession {
 
 		const strings = getStrings();
 		this.wrapper.className = "graph-search-highlight";
+		this.inputWrapper.className = "graph-search-highlight-input-wrapper";
+		this.searchIcon.className = "graph-search-highlight-search-icon";
+		this.searchIcon.setAttribute("aria-hidden", "true");
+		setIcon(this.searchIcon, "search");
 		this.input.type = "search";
 		this.input.placeholder = strings.searchPlaceholder;
 		this.input.setAttribute("aria-label", strings.searchAriaLabel);
+		this.clearButton.className = "graph-search-highlight-clear search-input-clear-button";
+		this.clearButton.type = "button";
+		this.clearButton.setAttribute("aria-label", strings.clearSearch);
+		this.clearButton.hidden = true;
+		this.inputWrapper.append(this.searchIcon, this.input, this.clearButton);
 		this.results.className = "graph-search-highlight-results";
 		this.results.hidden = true;
 		this.resultToggle.className = "graph-search-highlight-result-toggle";
@@ -171,10 +186,11 @@ class GraphSearchSession {
 		this.resultList.className = "graph-search-highlight-result-list";
 		this.resultList.setAttribute("role", "list");
 		this.results.append(this.resultToggle, this.resultList);
-		this.wrapper.append(this.input, this.results);
+		this.wrapper.append(this.inputWrapper, this.results);
 		this.view.containerEl.append(this.wrapper);
 		this.input.addEventListener("input", this.onInput);
 		this.input.addEventListener("keydown", this.onInputKeydown);
+		this.clearButton.addEventListener("click", this.onClearSearch);
 		this.resultToggle.addEventListener("click", this.onToggleResults);
 		this.resultList.addEventListener("keydown", this.onResultKeydown);
 	}
@@ -198,10 +214,17 @@ class GraphSearchSession {
 	}
 
 	private onInput = (): void => {
+		this.clearButton.hidden = !this.input.value;
 		this.focusedNode = this.pendingPulse = null;
 		this.resetPulse();
 		this.query = normalizeSearchText(this.input.value.trim());
 		this.apply(true);
+	};
+
+	private onClearSearch = (): void => {
+		this.input.value = "";
+		this.onInput();
+		this.input.focus();
 	};
 
 	private onInputKeydown = (event: KeyboardEvent): void => {
@@ -511,6 +534,7 @@ class GraphSearchSession {
 		this.stopped = true;
 		this.input.removeEventListener("input", this.onInput);
 		this.input.removeEventListener("keydown", this.onInputKeydown);
+		this.clearButton.removeEventListener("click", this.onClearSearch);
 		this.resultToggle.removeEventListener("click", this.onToggleResults);
 		this.resultList.removeEventListener("keydown", this.onResultKeydown);
 		this.restoreSetData?.();

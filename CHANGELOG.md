@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.1
+
+### English
+
+- Add a button to clear the graph search query.
+- Match the search field's size and clear icon to Obsidian's default search field.
+- Update the English and Japanese search placeholders.
+
+### 日本語
+
+- グラフ検索欄にクリアボタンを追加。
+- 検索欄の幅と高さ、クリアアイコンをObsidian標準の検索欄に合わせる。
+- 英語と日本語のプレースホルダーを変更。
+
 ## 1.1.0
 
 ### English

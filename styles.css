@@ -3,12 +3,61 @@
 	top: 56px;
 	left: 12px;
 	z-index: 20;
-	width: min(260px, calc(100% - 24px));
+	width: min(208px, calc(100% - 24px));
 }
 
 .graph-search-highlight input {
 	width: 100%;
+	height: var(--input-height);
 	box-sizing: border-box;
+	padding: 4px 32px 4px 30px;
+	background-color: var(--background-modifier-form-field);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 100px;
+}
+
+.graph-search-highlight input::-webkit-search-cancel-button {
+	-webkit-appearance: none;
+}
+
+.graph-search-highlight-input-wrapper {
+	position: relative;
+}
+
+.graph-search-highlight-search-icon {
+	position: absolute;
+	top: 50%;
+	left: 8px;
+	display: grid;
+	width: 14px;
+	height: 14px;
+	transform: translateY(-50%);
+	color: var(--text-muted);
+	pointer-events: none;
+}
+
+.graph-search-highlight-search-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.graph-search-highlight-clear {
+	position: absolute;
+	top: 0;
+	right: 0;
+	display: grid;
+	width: 28px;
+	height: 100%;
+	padding: 0;
+	place-items: center;
+	background: transparent;
+	border: 0;
+	border-radius: 50%;
+	cursor: pointer;
+}
+
+.graph-search-highlight-clear[hidden] {
+	display: none;
 }
 
 .graph-search-highlight-results {
