@@ -19,6 +19,10 @@
 	flex: 0 0 auto;
 }
 
+.graph-controls.is-close .graph-spotlight-toggle {
+	display: flex;
+}
+
 .graph-spotlight input {
 	width: 100%;
 	box-sizing: border-box;
