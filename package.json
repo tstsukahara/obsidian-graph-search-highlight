@@ -1,6 +1,6 @@
 {
-  "name": "obsidian-graph-spotlight",
-  "version": "1.0.0",
+  "name": "obsidian-graph-search-highlight",
+  "version": "1.0.1",
   "private": true,
   "scripts": {
     "dev": "node esbuild.config.mjs",

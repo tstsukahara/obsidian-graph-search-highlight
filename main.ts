@@ -156,16 +156,16 @@ class GraphSearchSession {
 		if (this.renderer) this.restoreSetData = this.watchGraphData(this.renderer);
 
 		const strings = getStrings();
-		this.wrapper.className = "graph-spotlight";
+		this.wrapper.className = "graph-search-highlight";
 		this.input.type = "search";
 		this.input.placeholder = strings.searchPlaceholder;
 		this.input.setAttribute("aria-label", strings.searchAriaLabel);
-		this.results.className = "graph-spotlight-results";
+		this.results.className = "graph-search-highlight-results";
 		this.results.hidden = true;
-		this.resultToggle.className = "graph-spotlight-result-toggle";
+		this.resultToggle.className = "graph-search-highlight-result-toggle";
 		this.resultToggle.type = "button";
 		this.resultToggle.setAttribute("aria-expanded", "true");
-		this.resultList.className = "graph-spotlight-result-list";
+		this.resultList.className = "graph-search-highlight-result-list";
 		this.resultList.setAttribute("role", "list");
 		this.results.append(this.resultToggle, this.resultList);
 		this.wrapper.append(this.input, this.results);
@@ -236,7 +236,7 @@ class GraphSearchSession {
 	};
 
 	private getResultButtons(): HTMLButtonElement[] {
-		return Array.from(this.resultList.querySelectorAll<HTMLButtonElement>(".graph-spotlight-result-item:not(.is-empty)"));
+		return Array.from(this.resultList.querySelectorAll<HTMLButtonElement>(".graph-search-highlight-result-item:not(.is-empty)"));
 	}
 
 	private onToggleResults = (): void => {
@@ -273,14 +273,14 @@ class GraphSearchSession {
 
 		if (matches.length === 0) {
 			const empty = document.createElement("div");
-			empty.className = "graph-spotlight-result-item is-empty";
+			empty.className = "graph-search-highlight-result-item is-empty";
 			empty.textContent = strings.emptyResults;
 			this.resultList.append(empty);
 		}
 		let focusTarget: HTMLElement = this.input;
 		for (const { node, name } of matches) {
 			const item = document.createElement("button");
-			item.className = "graph-spotlight-result-item";
+			item.className = "graph-search-highlight-result-item";
 			item.type = "button";
 			item.setAttribute("role", "listitem");
 			item.textContent = name;
