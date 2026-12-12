@@ -22,6 +22,8 @@ Search for nodes in Obsidian's global graph and highlight the matches.
 3. Enter a node name in the **Search nodes** field.
 4. Click a result, or focus it and press **Enter**, to center its node and pulse its halo once.
 
+To assign a shortcut to the search field, open **Settings → Hotkeys**, search for **Focus graph search**, and assign a hotkey. The command is available while the global graph is active.
+
 You can also use the keyboard to navigate results:
 
 - Press **Arrow Down** in the search field to focus the first result.
@@ -55,6 +57,8 @@ Obsidianのグローバルグラフでノードを検索し、一致したノー
 2. グローバルグラフを開きます。
 3. **ノードを検索**欄にノード名を入力します。
 4. 検索結果をクリックするか、フォーカスしてEnterを押すと、対応するノードが中央に移動し、光輪が一度脈動します。
+
+検索欄に移動するショートカットを割り当てるには、**設定 → ホットキー**を開き、**グラフ検索欄にフォーカス**を検索してキーを割り当てます。このコマンドはグローバルグラフがアクティブなときに使えます。
 
 キーボードでも検索結果を操作できます。
 
