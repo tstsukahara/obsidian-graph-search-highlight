@@ -102,10 +102,10 @@ class GraphSearchSession {
 			if (isMatch && Graphics) {
 				glow = new Graphics();
 				glow.zIndex = node.circle.zIndex - 1;
-				const radius = node.getSize() * renderer.nodeScale * 0.5;
-				glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 13).endFill();
-				glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 7).endFill();
-				glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 3).endFill();
+				const radius = node.getSize() * renderer.nodeScale * 2;
+				glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 18).endFill();
+				glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 11).endFill();
+				glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 5).endFill();
 				const nodeIndex = renderer.hanger.children.findIndex((child) => child === node.circle);
 				renderer.hanger.addChildAt(glow, Math.max(0, nodeIndex));
 			}
@@ -119,11 +119,11 @@ class GraphSearchSession {
 					if (glow) {
 						if (glowTint !== this.circle.tint) {
 							glowTint = this.circle.tint;
-							const radius = this.getSize() * renderer.nodeScale * 0.5;
+							const radius = this.getSize() * renderer.nodeScale * 2;
 							glow.clear();
-							glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 13).endFill();
-							glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 7).endFill();
-							glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 3).endFill();
+							glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 18).endFill();
+							glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 11).endFill();
+							glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 5).endFill();
 						}
 						glow.position.set(this.x, this.y);
 						glow.visible = true;
