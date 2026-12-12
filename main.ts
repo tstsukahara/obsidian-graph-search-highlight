@@ -113,8 +113,9 @@ class GraphSearchSession {
 				glow = new Graphics();
 				glow.zIndex = node.circle.zIndex - 1;
 				const radius = node.getSize() * renderer.nodeScale * 0.5;
-				glow.beginFill(accent, 0.08).drawCircle(0, 0, radius + 9).endFill();
-				glow.beginFill(accent, 0.11).drawCircle(0, 0, radius + 5).endFill();
+				glow.beginFill(accent, 0.18).drawCircle(0, 0, radius + 13).endFill();
+				glow.beginFill(accent, 0.32).drawCircle(0, 0, radius + 7).endFill();
+				glow.beginFill(accent, 0.48).drawCircle(0, 0, radius + 3).endFill();
 				const nodeIndex = renderer.hanger.children.findIndex((child) => child === node.circle);
 				renderer.hanger.addChildAt(glow, Math.max(0, nodeIndex));
 			}
