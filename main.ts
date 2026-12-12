@@ -165,7 +165,14 @@ class GraphSearchSession {
 	};
 
 	private onResultKeydown = (event: KeyboardEvent): void => {
-		if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (event.key === "Escape") {
+			event.preventDefault();
+			event.stopPropagation();
+			this.input.focus();
+			return;
+		}
+		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
 		const results = this.getResultButtons();
 		const index = results.indexOf(event.target as HTMLButtonElement);
 		if (index < 0 || results.length === 0) return;
