@@ -40,6 +40,7 @@ type GraphContainer = {
 type GraphRenderer = {
 	nodes: GraphNode[];
 	changed: () => void;
+	getHighlightNode: () => GraphNode | null;
 	hanger: GraphContainer;
 	nodeScale: number;
 	scale: number;
@@ -67,6 +68,7 @@ class GraphSearchSession {
 	private readonly resultToggle = document.createElement("button");
 	private readonly resultList = document.createElement("div");
 	private patches = new Map<GraphNode, RenderPatch>();
+	private focusedNode: GraphNode | null = null;
 	private stopped = false;
 
 	constructor(
@@ -99,7 +101,10 @@ class GraphSearchSession {
 		return this.view.renderer ?? null;
 	}
 
-	private onInput = (): void => this.apply();
+	private onInput = (): void => {
+		this.focusedNode = null;
+		this.apply();
+	};
 
 	private onToggleResults = (): void => {
 		this.resultList.hidden = !this.resultList.hidden;
@@ -155,13 +160,11 @@ class GraphSearchSession {
 		const pixelRatio = window.devicePixelRatio || 1;
 		const centerX = (width / 2) * pixelRatio;
 		const centerY = (height / 2) * pixelRatio;
+		this.focusedNode = node;
 		try {
-			if (focusMode === "center-and-zoom") {
-				if (typeof renderer.zoomTo !== "function") return;
-				renderer.setPan(centerX - x * scale, centerY - y * scale);
+			renderer.setPan(centerX - x * scale, centerY - y * scale);
+			if (focusMode === "center-and-zoom" && typeof renderer.zoomTo === "function") {
 				renderer.zoomTo(targetScale, { x: centerX, y: centerY });
-			} else {
-				renderer.setPan(centerX - x * scale, centerY - y * scale);
 			}
 			renderer.changed();
 		} catch {
@@ -193,6 +196,7 @@ class GraphSearchSession {
 		}
 		const Graphics = (globalThis as typeof globalThis & { PIXI?: { Graphics: new () => GlowGraphic } }).PIXI?.Graphics;
 		const normalize = (value: string): string => value.normalize("NFC").toLocaleLowerCase();
+		const session = this;
 		for (const node of renderer.nodes) {
 			const original = node.render;
 			const isMatch = normalize(node.getDisplayText() || node.id).includes(query);
@@ -209,7 +213,18 @@ class GraphSearchSession {
 				renderer.hanger.addChildAt(glow, Math.max(0, nodeIndex));
 			}
 			const patched = function (this: GraphNode): void {
-				original.call(this);
+				const forceLabel = session.focusedNode === this;
+				const originalGetHighlightNode = renderer.getHighlightNode;
+				const hadOwnHighlightMethod = Object.prototype.hasOwnProperty.call(renderer, "getHighlightNode");
+				try {
+					if (forceLabel) renderer.getHighlightNode = () => this;
+					original.call(this);
+				} finally {
+					if (forceLabel) {
+						if (hadOwnHighlightMethod) renderer.getHighlightNode = originalGetHighlightNode;
+						else delete (renderer as Partial<GraphRenderer>).getHighlightNode;
+					}
+				}
 				if (!this.circle || this.circle.destroyed || !this.circle.visible) return;
 				if (isMatch) {
 					this.circle.alpha = 1;
