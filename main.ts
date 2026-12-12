@@ -299,7 +299,7 @@ class GraphSpotlightSettingTab extends PluginSettingTab {
 		containerEl.createEl("h2", { text: "Graph Spotlight" });
 		new Setting(containerEl)
 			.setName("検索結果をクリックしたとき")
-			.setDesc("選択したノードを中央に表示する方法を選びます。拡大時は倍率10まで移動しながら拡大します。")
+			.setDesc("選択したノードを中央に表示する方法を選びます。")
 			.addDropdown((dropdown) =>
 				dropdown
 					.addOption("center", "中央へ移動")
