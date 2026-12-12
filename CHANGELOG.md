@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0
+
+### English
+
+- Add search for matching nodes in Obsidian's global graph.
+- Highlight matches and show a searchable result list.
+- Center a selected node and pulse its halo once.
+- Support English and Japanese interfaces.
+- Add keyboard navigation for search results.
+
+### 日本語
+
+- Obsidianのグローバルグラフでノードを検索する機能を追加。
+- 一致したノードを強調し、検索結果一覧を表示。
+- 選択したノードを中央に移動し、光輪を一度脈動。
+- 英語と日本語のインターフェースに対応。
+- 検索結果のキーボード操作に対応。
