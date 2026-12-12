@@ -2,6 +2,7 @@ import { Plugin, WorkspaceLeaf } from "obsidian";
 
 type GraphNode = {
 	id: string;
+	getDisplayText: () => string;
 	x: number;
 	y: number;
 	getSize: () => number;
@@ -16,6 +17,7 @@ type GlowGraphic = {
 	beginFill: (color: number, alpha: number) => GlowGraphic;
 	drawCircle: (x: number, y: number, radius: number) => GlowGraphic;
 	endFill: () => GlowGraphic;
+	clear: () => GlowGraphic;
 	destroy: () => void;
 };
 
@@ -80,19 +82,6 @@ class GraphSearchSession {
 		this.patches.clear();
 	}
 
-	private accentTint(): number {
-		const color = getComputedStyle(document.body).getPropertyValue("--interactive-accent").trim();
-		const canvas = document.createElement("canvas");
-		const context = canvas.getContext("2d");
-		if (!context) return 0x7f6df2;
-		context.fillStyle = color || "#7f6df2";
-		const resolved = context.fillStyle;
-		const match = resolved.match(/^#([0-9a-f]{6})$/i);
-		if (match) return Number.parseInt(match[1], 16);
-		const rgb = resolved.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/i);
-		return rgb ? (Number(rgb[1]) << 16) | (Number(rgb[2]) << 8) | Number(rgb[3]) : 0x7f6df2;
-	}
-
 	private apply(): void {
 		if (this.stopped) return;
 		const renderer = this.renderer;
@@ -103,19 +92,20 @@ class GraphSearchSession {
 			renderer.changed();
 			return;
 		}
-		const accent = this.accentTint();
 		const Graphics = (globalThis as typeof globalThis & { PIXI?: { Graphics: new () => GlowGraphic } }).PIXI?.Graphics;
+		const normalize = (value: string): string => value.normalize("NFC").toLocaleLowerCase();
 		for (const node of renderer.nodes) {
 			const original = node.render;
-			const isMatch = node.id.endsWith(".md") && node.id.split("/").pop()!.slice(0, -3).normalize("NFC").toLocaleLowerCase().includes(query);
+			const isMatch = normalize(node.getDisplayText() || node.id).includes(query);
 			let glow: GlowGraphic | undefined;
+			let glowTint = node.circle.tint;
 			if (isMatch && Graphics) {
 				glow = new Graphics();
 				glow.zIndex = node.circle.zIndex - 1;
 				const radius = node.getSize() * renderer.nodeScale * 0.5;
-				glow.beginFill(accent, 0.18).drawCircle(0, 0, radius + 13).endFill();
-				glow.beginFill(accent, 0.32).drawCircle(0, 0, radius + 7).endFill();
-				glow.beginFill(accent, 0.48).drawCircle(0, 0, radius + 3).endFill();
+				glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 13).endFill();
+				glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 7).endFill();
+				glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 3).endFill();
 				const nodeIndex = renderer.hanger.children.findIndex((child) => child === node.circle);
 				renderer.hanger.addChildAt(glow, Math.max(0, nodeIndex));
 			}
@@ -127,6 +117,14 @@ class GraphSearchSession {
 					this.circle.scale.x *= 2;
 					this.circle.scale.y *= 2;
 					if (glow) {
+						if (glowTint !== this.circle.tint) {
+							glowTint = this.circle.tint;
+							const radius = this.getSize() * renderer.nodeScale * 0.5;
+							glow.clear();
+							glow.beginFill(glowTint, 0.18).drawCircle(0, 0, radius + 13).endFill();
+							glow.beginFill(glowTint, 0.32).drawCircle(0, 0, radius + 7).endFill();
+							glow.beginFill(glowTint, 0.48).drawCircle(0, 0, radius + 3).endFill();
+						}
 						glow.position.set(this.x, this.y);
 						glow.visible = true;
 					}
