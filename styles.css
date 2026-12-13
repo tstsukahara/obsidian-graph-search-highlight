@@ -61,8 +61,13 @@
 }
 
 .graph-search-highlight-results {
-	margin-top: 0;
+	--graph-search-highlight-row-height: 28px;
+	--graph-search-highlight-row-padding: 5px 10px;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 	max-height: min(40vh, 320px);
+	margin-top: 6px;
 	overflow: hidden;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
@@ -74,29 +79,62 @@
 	display: none;
 }
 
-.graph-search-highlight-result-toggle {
-	display: flex;
+.graph-search-highlight-results button {
 	width: 100%;
-	align-items: center;
-	justify-content: space-between;
-	padding: 6px 10px;
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
-	text-align: left;
-	background: transparent;
+	height: auto;
+	min-height: var(--graph-search-highlight-row-height);
+	box-sizing: border-box;
+	padding: var(--graph-search-highlight-row-padding);
 	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
 	cursor: pointer;
 	font-family: inherit;
+	line-height: 1.4;
+	text-align: left;
+}
+
+.graph-search-highlight-results button:is(:active, :focus-visible, .mobile-tap) {
+	background: var(--background-modifier-hover);
+}
+
+@media (hover: hover) {
+	.graph-search-highlight-results button:hover {
+		background: var(--background-modifier-hover);
+	}
+}
+
+.graph-search-highlight-results button:focus-visible {
+	outline: 2px solid var(--background-modifier-border-focus);
+	outline-offset: -2px;
+}
+
+.graph-search-highlight-results .graph-search-highlight-result-toggle {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
 	border-bottom: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold, 600);
 }
 
 .graph-search-highlight-result-toggle::after {
-	content: "▾";
-	color: var(--text-muted);
+	content: "";
+	flex: none;
+	width: 6px;
+	height: 6px;
+	margin-inline: 2px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-1px) rotate(45deg);
 }
 
 .graph-search-highlight-result-toggle[aria-expanded="true"]::after {
-	content: "▴";
+	transform: translateY(1px) rotate(225deg);
 }
 
 .graph-search-highlight-results.is-collapsed .graph-search-highlight-result-toggle {
@@ -104,31 +142,76 @@
 }
 
 .graph-search-highlight-result-list {
-	max-height: min(40vh, 285px);
 	overflow-y: auto;
+	overscroll-behavior-y: contain;
 }
 
 .graph-search-highlight-result-list[hidden] {
 	display: none;
 }
 
-.graph-search-highlight-result-item {
+.graph-search-highlight-results .graph-search-highlight-result-item {
 	display: block;
-	width: 100%;
-	padding: 5px 10px;
 	color: var(--text-normal);
 	font-size: var(--font-ui-small);
-	text-align: left;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	overflow: hidden;
-	background: transparent;
-	border: 0;
-	cursor: pointer;
-	font-family: inherit;
 }
 
-.graph-search-highlight-result-item:hover,
-.graph-search-highlight-result-item:focus-visible {
-	background: var(--background-modifier-hover);
+.graph-search-highlight-results .graph-search-highlight-result-item + .graph-search-highlight-result-item {
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.graph-search-highlight-results .graph-search-highlight-result-item.is-empty {
+	padding: var(--graph-search-highlight-row-padding);
+	color: var(--text-muted);
+}
+
+.is-phone .graph-search-highlight {
+	--graph-search-highlight-top: calc(var(--view-header-top-offset, var(--safe-area-inset-top, 0px)) + var(--view-header-height, 44px) + 12px);
+	top: var(--graph-search-highlight-top);
+	right: calc(64px + var(--safe-area-inset-right, 0px));
+	display: flex;
+	flex-direction: column;
+	width: auto;
+	max-width: 288px;
+	/* Obsidian shrinks the workspace when the keyboard opens. */
+	max-height: calc(100% - var(--graph-search-highlight-top) - max(0px, var(--view-bottom-spacing, 0px)) - 12px);
+}
+
+.is-phone .workspace-leaf-content:has(> .graph-search-highlight) .graph-controls:not(.is-close) {
+	z-index: var(--layer-menu, 21);
+}
+
+.is-phone .graph-search-highlight-input-wrapper {
+	flex: none;
+}
+
+.is-phone .graph-search-highlight input {
+	padding-inline: 36px 48px;
+}
+
+.is-phone .graph-search-highlight-search-icon {
+	left: 12px;
+}
+
+.is-phone button.graph-search-highlight-clear {
+	right: 0;
+	width: 44px;
+	background: transparent;
+	box-shadow: none;
+}
+
+.is-phone .graph-search-highlight-results {
+	--graph-search-highlight-row-height: 44px;
+	--graph-search-highlight-row-padding: 8px 12px;
+	max-height: 320px;
+	margin-top: 8px;
+	border-radius: var(--radius-l);
+}
+
+.is-phone .graph-search-highlight-results .graph-search-highlight-result-item {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
