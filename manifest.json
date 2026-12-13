@@ -1,7 +1,7 @@
 {
   "id": "graph-search-highlight",
   "name": "Graph Search Highlight",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "minAppVersion": "1.15.1",
   "description": "Highlight matching nodes in the global graph view.",
   "author": "tstsukahara",

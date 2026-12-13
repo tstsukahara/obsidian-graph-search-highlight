@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.2
+
+### English
+
+- Place the graph search field below the navigation buttons on phones.
+- Show the result count and matches in one panel with flat rows and separators on desktop and mobile.
+- On phones, wrap long note titles and keep the list scrollable above the keyboard.
+
+### 日本語
+
+- スマートフォンでは、グラフ検索欄を上部のボタンから離して配置しました。
+- PC とスマートフォンで、検索結果の件数と一覧を一つのパネルにまとめ、各行を区切り線で分けました。
+- スマートフォンでは、長いノート名を折り返し、キーボードを表示したまま一覧をスクロールできます。
+
 ## 1.1.1
 
 ### English
