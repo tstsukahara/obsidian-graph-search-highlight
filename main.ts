@@ -224,7 +224,7 @@ class GraphSearchSession {
 	private onClearSearch = (): void => {
 		this.input.value = "";
 		this.onInput();
-		this.input.focus();
+		this.input.blur();
 	};
 
 	private onInputKeydown = (event: KeyboardEvent): void => {
